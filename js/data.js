@@ -42,7 +42,7 @@ D.ST = {
   regen: { n: '재생', i: 'fa-leaf', c: '#7fe08a', d: v => `턴 종료 시 체력 ${v} 회복.` },
   echo: { n: '메아리', i: 'fa-clone', c: '#d9a6ff' },
   keepBlock: { n: '수호', i: 'fa-shield-heart', c: '#ffd27a', d: v => `방어도가 ${v}턴 동안 사라지지 않음.` },
-  enrage: { n: '분노', i: 'fa-face-angry', c: '#ff6b6b', d: v => `당신이 스킬을 쓸 때마다 힘 ${v} 증가.` },
+  enrage: { n: '분노', i: 'fa-face-angry', c: '#ff6b6b', d: v => `당신이 스킬 카드를 낼 때마다 힘 ${v} 증가.` },
   curl: { n: '웅크림', i: 'fa-circle-notch', c: '#c9d3e0', d: v => `처음 공격받으면 방어도 ${v}.` },
   split: { n: '분열', i: 'fa-object-ungroup', c: '#9ad46b', d: () => '체력이 절반 이하가 되면 둘로 갈라집니다.' },
   // 파워 (플레이어 지속 효과)

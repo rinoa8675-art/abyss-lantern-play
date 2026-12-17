@@ -17,6 +17,20 @@
   const save = () => { if (!E.run) return; ls.set(SAVE, E.run); hotSave = JSON.stringify(E.run); };
   const clearSave = () => { ls.del(SAVE); hotSave = null; };
   const TYPE_N = { atk: '공격', skl: '스킬', pow: '파워', curse: '저주', status: '상태이상' };
+  // 카드 유형 표기: 아이콘·색·설명 (색은 css의 --ty-* 와 같음. 등급 테두리·선택 표시 색과 겹치지 않게 붉은색·청록·자주)
+  const TYPE_I = { atk: 'fa-burst', skl: 'fa-hand-sparkles', pow: 'fa-infinity' };
+  const TYPE_C = { atk: '#ff9486', skl: '#62e2cf', pow: '#f590d4' };
+  const TYPE_D = {
+    atk: '이름 띠가 붉은 카드입니다. 적에게 피해를 줍니다.',
+    skl: '이름 띠가 청록색인 카드입니다. 방어도·상태 부여·카드 뽑기처럼 공격이 아닌 효과를 냅니다. 방어 카드도 스킬 카드입니다.',
+    pow: '이름 띠가 자주색인 카드입니다. 한 번 내면 이번 전투가 끝날 때까지 효과가 이어지고, 낸 카드는 덱으로 돌아오지 않습니다.',
+  };
+  const TYPE_K = { '공격': 'atk', '스킬': 'skl', '파워': 'pow' };
+  const tyIcon = t => TYPE_I[t] ? `<span class="tyi fa-solid ${TYPE_I[t]}"></span>` : '';
+  // 설명 글 속 "공격 카드 / 스킬 카드 / 파워 카드"를 유형 색으로 표시 (태그 안쪽은 건드리지 않고, 두 번 불러도 한 번만 감쌈)
+  const tyMark = h => String(h == null ? '' : h).replace(/<span class="tw \w+">([^<]*)<\/span>/g, '$1').replace(/(공격|스킬|파워) 카드(?![^<]*>)/g, (m, w) => `<span class="tw ${TYPE_K[w]}">${m}</span>`);
+  // 글에 유형 낱말이 나오면 그 유형이 무엇인지 알려 주는 설명 줄
+  const tyRows = text => { const t = String(text || '').replace(/<[^>]+>/g, ''); return Object.keys(TYPE_K).filter(w => t.includes(w + ' 카드')).map(w => { const k = TYPE_K[w]; return `<div class="xk"><b style="color:${TYPE_C[k]}">${tyIcon(k)} ${w} 카드</b> ${TYPE_D[k]}</div>`; }).join(''); };
   const TIER_N = ['', '일반', '매직', '레어', '유니크', '신화'];
   const tierTag = def => { const t = def && def.tier; if (!t) return def ? `<span class="tier tx">${({ token: '토큰', curse: '저주', status: '상태이상' })[def.rar] || ''}</span>` : ''; return `<span class="tier t${t}"><i></i>${TIER_N[t]}</span>`; };
   const NODE_I = { battle: 'fa-skull', elite: 'fa-dragon', rest: 'fa-campground', shop: 'fa-store', treasure: 'fa-box-open', event: 'fa-question', ring: 'fa-ring', boss: 'fa-skull-crossbones' };
@@ -118,7 +132,7 @@
     d = d.replace(/(\d+)(?![^<]*>)/g, '<b>$1</b>').replace(/<b><b>/g, '<b>').replace(/<\/b><\/b>/g, '</b>');
     const ex = def.ex !== undefined ? E.val(def.ex, up) : 0;
     if (ex && def.type !== 'status') d += ' 소멸.';
-    return d;
+    return tyMark(d);
   }
   function cardHTML(k, o) {
     o = o || {}; const def = D.CARDS[k.id]; if (!def) return '';
@@ -127,11 +141,11 @@
     if (E.c && o.inHand) { const c2 = E.cost(k); if (c2 >= 0 && c2 < E.val(def.cost, k.up)) { cost = c2; costCls = 'dn'; } }
     if (def.cost !== -2 && def.cost !== -1 && k.up && E.val(def.cost, 1) < E.val(def.cost, 0)) costCls = 'dn';
     const tr = def.tier || 0, tk = tr ? 't' + tr : '', rc = (def.rar === 'uncommon' || def.rar === 'rare') ? '' : def.rar;
-    return `<div class="card ${def.cls} ${def.type} ${rc} ${tk} ${k.up ? 'up' : ''} ${o.no ? 'no' : ''} ${o.cls || ''}" data-uid="${k.uid || ''}" data-i="${o.i ?? ''}"><div class="cin"><div class="artw"><div class="art">${ART.cardIll(def)}</div></div><div class="ban"><span class="nm">${esc(def.name)}${k.up ? '+' : ''}</span></div><div class="ty"><i></i>${TYPE_N[def.type] || ''}${tr ? `<b class="tnm">${TIER_N[tr]}</b>` : ''}<i></i></div><div class="ds ${def.d.length > 40 ? 'l2' : def.d.length > 26 ? 'l1' : ''}"><span>${cardDesc(def, k.up, k)}</span></div></div>${cost !== '' ? `<div class="cost ${costCls}"><span>${cost}</span></div>` : ''}<div class="gem"></div>${tr >= 4 ? '<div class="spk"><i></i><i></i><i></i></div>' : ''}</div>`;
+    return `<div class="card ${def.cls} ${def.type} ${rc} ${tk} ${k.up ? 'up' : ''} ${o.no ? 'no' : ''} ${o.cls || ''}" data-uid="${k.uid || ''}" data-i="${o.i ?? ''}"><div class="cin"><div class="artw"><div class="art">${ART.cardIll(def)}</div></div><div class="ban"><span class="nm">${esc(def.name)}${k.up ? '+' : ''}</span></div><div class="ty"><i></i><span class="tyn">${tyIcon(def.type)}${TYPE_N[def.type] || ''}</span>${tr ? `<b class="tnm">${TIER_N[tr]}</b>` : ''}<i></i></div><div class="ds ${def.d.length > 40 ? 'l2' : def.d.length > 26 ? 'l1' : ''}"><span>${cardDesc(def, k.up, k)}</span></div></div>${cost !== '' ? `<div class="cost ${costCls}"><span>${cost}</span></div>` : ''}<div class="gem"></div>${tr >= 4 ? '<div class="spk"><i></i><i></i><i></i></div>' : ''}</div>`;
   }
-  function kwList(def, up) {
+  function kwList(def, up, typeRow) {
     const txt = def.d.replace(/\[([^|\]]*)\|([^\]]*)\]/g, (_, a, b) => up ? b : a) + (def.ex ? ' 소멸' : '');
-    return explain(txt, { self: def.id, selfName: def.name, ids: idsIn(def.fx), type: def.type });
+    return explain(txt, { self: def.id, selfName: def.name, ids: idsIn(def.fx), type: def.type, typeRow });
   }
 
   /* ───────── 용어·생성 카드·소환 설명 ───────── */
@@ -146,6 +160,7 @@
     if (!g.has('에너지')) g.set('에너지', { d: () => '카드를 낼 때 드는 힘. 매 턴 다시 채워집니다(왼쪽 아래 숫자).', c: '#ffcf6b', i: 'fa-bolt' });
     for (const k in D.ST) { const s = D.ST[k]; if (s.pw || g.has(s.n) || !s.d) continue; g.set(s.n, { d: v => s.d(v), c: s.c, i: s.i }); }
     for (const [w, o] of g) { const s = Object.values(D.ST).find(x => x.n === w && !x.pw); if (s) { o.c = s.c; o.i = s.i; } }
+    for (const w in TYPE_K) g.set(w + ' 카드', { d: () => TYPE_D[TYPE_K[w]], c: TYPE_C[TYPE_K[w]], i: TYPE_I[TYPE_K[w]] });
     return [...g.entries()].sort((a, b) => b[0].length - a[0].length);
   })();
   const isHan = ch => ch && ch >= '가' && ch <= '힣';
@@ -208,12 +223,13 @@
     const types = new Set(cards.map(id => D.CARDS[id].type).concat(o.type ? [o.type] : []));
     if (types.has('status')) gl.unshift(['상태이상 카드', '적이 덱에 섞어 넣는 방해 카드입니다. 이번 전투가 끝나면 사라집니다.', { c: '#9fb7a4', i: 'fa-triangle-exclamation' }]);
     if (types.has('curse')) gl.unshift(['저주 카드', '손패를 막는 카드입니다. 전투 중 적이 넣은 것은 전투가 끝나면 사라지고, 덱에 들어온 저주는 상점의 카드 제거 등으로 없앨 수 있습니다.', { c: '#c58bff', i: 'fa-skull' }]);
+    if (o.typeRow && TYPE_D[o.type] && !gl.some(g => g[0] === TYPE_N[o.type] + ' 카드')) gl.unshift([TYPE_N[o.type] + ' 카드', TYPE_D[o.type], { c: TYPE_C[o.type], i: TYPE_I[o.type] }]);
     gl = gl.slice(0, 7);
     const rows = [];
     for (const id of cards) { const def = D.CARDS[id]; rows.push(`<div class="xc">${cardHTML({ id, up: 0 }, { cls: 'mini' })}<div><b>${esc(def.name)}</b> <span class="xt">${TYPE_N[def.type] || ''}</span><br>${plainCardDesc(def)}</div></div>`); }
     for (const [id, n] of o.foes || []) { const en = D.EN[id]; if (!en) continue; const mv = Object.values(en.moves).map(m => m.n).join(', '); rows.push(`<div class="xc xf"><div class="xfi">${ART.enemy(Object.assign({}, en.art, { s: 1 }))}</div><div><b>${esc(en.name)}</b> <span class="xt">체력 ${Array.isArray(en.hp) ? en.hp.join('~') : en.hp}</span><br>${esc(mv)}</div></div>`); }
     for (const [w, d, g] of gl) rows.push(`<div class="xk"><b style="${g && g.c ? 'color:' + g.c : ''}">${g && g.i ? `<i class="fa-solid ${g.i}"></i> ` : ''}${esc(w)}</b> ${esc(d)}</div>`);
-    return rows.length ? `<div class="kwx">${rows.join('')}</div>` : '';
+    return rows.length ? tyMark(`<div class="kwx">${rows.join('')}</div>`) : '';
   }
   window.__explain = explain;
 
@@ -229,7 +245,7 @@
       <h1 class="logo serif">심연의 등불<small>ABYSS LANTERN</small></h1>
       <div class="menu">${has ? '<button class="btn pri" data-a="cont"><i class="fa-solid fa-play"></i>이어하기</button>' : ''}<button class="btn ${has ? '' : 'pri'}" data-a="new"><i class="fa-solid fa-fire-flame-simple"></i>새 여정</button><button class="btn ghost" data-a="how"><i class="fa-solid fa-book-open"></i>플레이 방법</button><button class="btn ghost sm" data-a="snd"><i class="fa-solid ${SND.cfg.mute ? 'fa-volume-xmark' : 'fa-volume-high'}"></i>소리 설정</button><button class="btn ghost sm" data-a="svm"><i class="fa-solid fa-floppy-disk"></i>저장 관리</button></div>${STORE.ok ? '' : '<div class="savewarn"><i class="fa-solid fa-triangle-exclamation"></i> 이 브라우저는 저장을 막고 있어요. 창을 닫기 전에 저장 관리에서 저장 코드를 복사해 두세요.</div>'}
       <div class="hint">기록: 여정 ${meta.runs}회 · 승리 ${meta.wins}회${meta.best ? ' · 최고 점수 ' + meta.best : ''}</div>
-      <div class="ver">v2.5 · 오리지널 게임</div></div>`;
+      <div class="ver">v2.5.1 · 오리지널 게임</div></div>`;
     scr.onclick = e => {
       const a = e.target.closest('[data-a]'); if (!a) return; sfx('click'); actx();
       if (a.dataset.a === 'new') { if (has) { confirmBox('진행 중인 여정이 사라집니다. 새로 시작할까요?', () => go('pick')); } else go('pick'); }
@@ -248,6 +264,7 @@
       <p><b style="color:var(--gold2)">목표</b> 세 개의 막을 내려가 마지막 보스를 쓰러뜨리세요. 한 판은 보통 45~70분입니다.</p>
       <p><b style="color:var(--gold2)">지도</b> 아래에서 위로, 선으로 이어진 칸을 골라 나아갑니다. 전투, 정예, 휴식처, 상인, 보물, 미지(이벤트), 고리 탐험이 있습니다.</p>
       <p><b style="color:var(--gold2)">전투</b> 매 턴 에너지 3과 카드 5장. 카드를 위로 끌어 올리거나, 눌러서 고른 뒤 적을 누르면 사용합니다. 적 머리 위의 표시는 다음 행동입니다. 방어도는 내 턴이 시작되면 사라집니다.</p>
+      <p><b style="color:var(--gold2)">카드 유형</b> 이름 띠 색과 카드의 표시로 구분합니다. <span class="tw atk">${tyIcon('atk')} 공격 카드</span>는 붉은 띠, <span class="tw skl">${tyIcon('skl')} 스킬 카드</span>는 청록 띠(방어 카드 포함), <span class="tw pow">${tyIcon('pow')} 파워 카드</span>는 자주 띠이며 한 번 내면 전투 내내 이어집니다. 카드 바깥 테두리 색은 등급(일반·매직·레어·유니크·신화)입니다.</p>
       <p><b style="color:var(--gold2)">고리 탐험</b> 고리 모양 통로에서 눈앞의 두 칸 중 하나를 고릅니다. 고를 때마다 등불 기름이 줄고, 기름이 떨어지면 한 걸음마다 체력을 잃습니다. 세 걸음 뒤 출구가 나타납니다. 괴물은 몰래 지나갈 수도 있습니다.</p>
       <p><b style="color:var(--gold2)">팁</b> 카드를 길게 누르면 크게 보고 용어 설명을 볼 수 있습니다. 적이나 유물, 상태 아이콘을 누르면 설명이 나옵니다. 덱이 얇을수록 좋은 카드가 자주 나옵니다.</p>
       <p><b style="color:var(--gold2)">심연 단계</b> 승리하면 더 어려운 단계가 열립니다.</p></div><button class="btn pri" data-a="x">알겠어요</button>`);
@@ -356,7 +373,7 @@
   function tip(el, h, d, o) {
     o = o || {};
     closeOv(); const p = relPos(el); const t = document.createElement('div'); t.className = 'tip';
-    t.innerHTML = `<h4>${esc(h)}</h4>${d}`; ov.appendChild(t);
+    t.innerHTML = `<h4>${esc(h)}</h4>${tyMark(d)}`; ov.appendChild(t);
     const w = Math.min(300, PW - 20); t.style.maxWidth = w + 'px';
     const tb = $('.top'); const topLim = tb ? relPos(tb).top + tb.offsetHeight + 4 : 10;
     // 적 설명은 내 체력바·손패를 가리지 않도록 내 자리 위쪽에만 띄웁니다.
@@ -599,7 +616,7 @@
   }
   function cardInfo(k) {
     const def = D.CARDS[k.id];
-    const m = modal(`<div class="cinfo">${cardHTML(k, { cls: 'big', inHand: 1 })}<div class="cimeta">${tierTag(def)}<span class="cty">${TYPE_N[def.type] || ''}${def.cost >= 0 || Array.isArray(def.cost) ? ` · 비용 ${E.val(def.cost, k.up)}` : ''}</span></div><div class="kw">${kwList(def, k.up) || '<p class="hint">따로 설명할 용어가 없습니다.</p>'}</div><button class="btn ghost" data-a="x">닫기</button></div>`);
+    const m = modal(`<div class="cinfo">${cardHTML(k, { cls: 'big', inHand: 1 })}<div class="cimeta">${TYPE_N[def.type] ? `<span class="tyc ${def.type}">${tyIcon(def.type)}${TYPE_N[def.type]}</span>` : ''}${tierTag(def)}${def.cost >= 0 || Array.isArray(def.cost) ? `<span class="cty">비용 ${E.val(def.cost, k.up)}</span>` : ''}</div><div class="kw">${kwList(def, k.up, 1) ||'<p class="hint">따로 설명할 용어가 없습니다.</p>'}</div><button class="btn ghost" data-a="x">닫기</button></div>`);
     m.onclick = e => { if (e.target.closest('[data-a]') || !e.target.closest('.cinfo')) { sfx('click'); closeOv(); } };
   }
   function banner(t, en) { const d = document.createElement('div'); d.className = 'turnban serif' + (en ? ' en' : ''); d.textContent = t; scr.appendChild(d); setTimeout(() => d.remove(), 1100); }
@@ -683,11 +700,13 @@
     tip(f, en.name, `<div>${intentText(en)}</div>${ex}${sd ? `<div class="xsep">현재 상태</div>${sd}` : ''}`, { foe: 1 });
   }
   function stDesc(st) {
-    return Object.keys(st).filter(k => st[k]).map(k => { const d = D.ST[k]; if (!d) return ''; const kw = D.KW[d.n]; const txt = d.d ? d.d(st[k]) : kw || ''; return `<div style="margin-top:4px"><b style="color:${d.c}"><i class="fa-solid ${d.i}"></i> ${d.n} ${d.pw ? '' : st[k]}</b> ${txt}</div>`; }).join('');
+    const h = Object.keys(st).filter(k => st[k]).map(k => { const d = D.ST[k]; if (!d) return ''; const kw = D.KW[d.n]; const txt = d.d ? d.d(st[k]) : kw || ''; return `<div style="margin-top:4px"><b style="color:${d.c}"><i class="fa-solid ${d.i}"></i> ${d.n} ${d.pw ? '' : st[k]}</b> ${txt}</div>`; }).join('');
+    const tr = tyRows(h); // 상태 설명이 카드 유형을 가리키면(예: 분노) 그 유형이 무엇인지 덧붙임
+    return tyMark(h) + (tr ? `<div class="kwx">${tr}</div>` : '');
   }
   function zoomCard(k) {
     const def = D.CARDS[k.id];
-    const m = modal(`${cardHTML(k, { cls: 'big', inHand: 1 })}<div class="kw">${kwList(def, k.up)}</div><p class="hint">손을 떼면 닫힙니다</p>`);
+    const m = modal(`${cardHTML(k, { cls: 'big', inHand: 1 })}<div class="kw">${kwList(def, k.up, 1)}</div><p class="hint">손을 떼면 닫힙니다</p>`);
     m.style.pointerEvents = 'none';
   }
   function playCard(k, target) {
@@ -817,7 +836,7 @@
     const items = [];
     if (rw.gold) items.push(`<button class="rwi ${tk.gold ? 'taken' : ''}" data-r="gold"><i class="fa-solid fa-coins" style="color:var(--gold2)"></i><div>금화 ${rw.gold}</div></button>`);
     if (rw.potion) { const p = D.POTIONS[rw.potion]; items.push(`<button class="rwi ${tk.potion ? 'taken' : ''}" data-r="potion"><i class="fa-solid ${p.i}" style="color:${p.c}"></i><div>${p.n}<small>${p.d}</small>${potEx(p)}</div></button>`); }
-    for (const key of ['relic', 'relic2']) if (rw[key]) { const d = D.RELICS[rw[key]]; items.push(`<button class="rwi ${tk[key] ? 'taken' : ''}" data-r="${key}"><i class="fa-solid ${d.i}" style="color:var(--gold2)"></i><div>${d.name}<small>${d.d}</small>${relEx(d)}</div></button>`); }
+    for (const key of ['relic', 'relic2']) if (rw[key]) { const d = D.RELICS[rw[key]]; items.push(`<button class="rwi ${tk[key] ? 'taken' : ''}" data-r="${key}"><i class="fa-solid ${d.i}" style="color:var(--gold2)"></i><div>${d.name}<small>${tyMark(d.d)}</small>${relEx(d)}</div></button>`); }
     if (rw.cards) items.push(`<button class="rwi ${tk.cards ? 'taken' : ''}" data-r="cards"><i class="fa-solid fa-clone" style="color:#c6b8ff"></i><div>카드를 덱에 추가<small>${rw.cards.length}장 중 1장 선택</small></div></button>`);
     scr.innerHTML = topBar() + `<div class="scn"><div class="big"><i class="fa-solid fa-trophy"></i></div><h2 class="serif">${rw.kind === 'boss' ? '보스 처치!' : rw.kind === 'elite' ? '정예 처치!' : '승리!'}</h2><div class="rw">${items.join('')}</div><button class="btn pri" data-r="next">계속 <i class="fa-solid fa-arrow-right"></i></button></div>`;
     bindTop();
@@ -841,11 +860,16 @@
     if (rw.kind === 'boss') return go('bossrelic');
     save(); go('map');
   }
+  // 고른 카드 표시: 등급 테두리 색과 겹치지 않게 흰 고리 + "선택" 표 + 나머지 카드 어둡게 (css .pick / .pkm / .haspick)
+  function markPick(root, c) {
+    $$('.cgrid .card', root).forEach(x => { const on = x === c; x.classList.toggle('pick', on); const b = $('.pkm', x); if (on && !b) x.insertAdjacentHTML('beforeend', '<div class="pkm"><i class="fa-solid fa-check"></i>선택</div>'); if (!on && b) b.hidden = true; if (on && b) b.hidden = false; });
+    const g = c.closest('.cgrid'); if (g) g.classList.add('haspick');
+  }
   function cardPick(list, title, cb, canSkip) {
     const m = modal(`<h2 class="serif">${esc(title)}</h2><p class="sub">카드를 누르면 고릅니다. 길게 보려면 아래 설명을 확인하세요.</p><div class="cgrid">${list.map((k, i) => cardHTML(k, { i })).join('')}</div><div class="kw" id="pkw"></div><div class="row">${canSkip ? '<button class="btn ghost" data-a="skip">건너뛰기</button>' : ''}<button class="btn pri" data-a="ok" disabled>선택</button></div>`);
     let sel = -1;
     m.onclick = e => {
-      const c = e.target.closest('.card'); if (c) { sel = +c.dataset.i; $$('.card', m).forEach(x => x.classList.toggle('pick', x === c)); $('[data-a=ok]', m).disabled = false; $('#pkw').innerHTML = kwList(D.CARDS[list[sel].id], list[sel].up); sfx('click'); return; }
+      const c = e.target.closest('.cgrid .card'); if (c) { sel = +c.dataset.i; markPick(m, c); $('[data-a=ok]', m).disabled = false; $('#pkw').innerHTML = kwList(D.CARDS[list[sel].id], list[sel].up); sfx('click'); return; }
       const a = e.target.closest('[data-a]'); if (!a) return;
       closeOv(); if (a.dataset.a === 'skip') cb(null); else cb(list[sel]);
     };
@@ -861,7 +885,7 @@
     const m = modal(`<h2 class="serif">${T[mode]}을 고르세요</h2><div class="cgrid wide">${list.map((k, i) => cardHTML(k, { i })).join('')}</div><div id="prev" class="row"></div><div class="row">${cancelable ? '<button class="btn ghost" data-a="x">취소</button>' : ''}<button class="btn pri" data-a="ok" disabled>확인</button></div>`);
     let sel = -1;
     m.onclick = e => {
-      const c = e.target.closest('.cgrid .card'); if (c) { sel = +c.dataset.i; $$('.cgrid .card', m).forEach(x => x.classList.toggle('pick', x === c)); $('[data-a=ok]', m).disabled = false; if (mode === 'upgrade') $('#prev').innerHTML = `<span class="hint" style="align-self:center">강화 후 →</span>` + cardHTML({ id: list[sel].id, up: 1 }); sfx('click'); return; }
+      const c = e.target.closest('.cgrid .card'); if (c) { sel = +c.dataset.i; markPick(m, c); $('[data-a=ok]', m).disabled = false; if (mode === 'upgrade') $('#prev').innerHTML = `<span class="hint" style="align-self:center">강화 후 →</span>` + cardHTML({ id: list[sel].id, up: 1 }); sfx('click'); return; }
       const a = e.target.closest('[data-a]'); if (!a) return;
       closeOv(); if (a.dataset.a === 'x') return cb(null);
       const k = list[sel]; let msg = '';
@@ -877,7 +901,7 @@
   SCREENS.bossrelic = () => {
     const r = E.run; setUi({ scr: 'bossrelic' });
     if (!r.bossChoices) { r.bossChoices = E.bossRelicChoices(); save(); }
-    scr.innerHTML = topBar() + `<div class="scn"><div class="big"><i class="fa-solid fa-crown"></i></div><h2 class="serif">보스의 유물</h2><p>하나를 고르세요. 강력하지만 대가가 있습니다.</p><div class="rw">${r.bossChoices.map(id => { const d = D.RELICS[id]; return `<button class="rwi" data-b="${id}"><i class="fa-solid ${d.i}" style="color:#ff8ad6"></i><div>${d.name}<small>${d.d}</small>${relEx(d)}</div></button>`; }).join('')}</div><button class="btn ghost" data-b="skip">고르지 않기</button></div>`;
+    scr.innerHTML = topBar() + `<div class="scn"><div class="big"><i class="fa-solid fa-crown"></i></div><h2 class="serif">보스의 유물</h2><p>하나를 고르세요. 강력하지만 대가가 있습니다.</p><div class="rw">${r.bossChoices.map(id => { const d = D.RELICS[id]; return `<button class="rwi" data-b="${id}"><i class="fa-solid ${d.i}" style="color:#ff8ad6"></i><div>${d.name}<small>${tyMark(d.d)}</small>${relEx(d)}</div></button>`; }).join('')}</div><button class="btn ghost" data-b="skip">고르지 않기</button></div>`;
     bindTop();
     scr.onclick = e => {
       const b = e.target.closest('[data-b]'); if (!b) return;
@@ -961,8 +985,8 @@
       const t = k[0], i = +k.slice(1);
       const item = t === 'c' ? s.cards[i] : t === 'r' ? s.relics[i] : s.potions[i];
       let detail = '';
-      if (t === 'c') detail = `${cardHTML(item, { cls: 'big' })}<div class="kw">${kwList(D.CARDS[item.id], 0)}</div>`;
-      if (t === 'r') { const d = D.RELICS[item.id]; detail = `<div class="panel" style="text-align:center"><div class="srel" style="margin:0 auto 8px;width:80px;height:80px;font-size:36px"><i class="fa-solid ${d.i}"></i></div><h2 class="serif">${d.name}</h2><p>${d.d}</p>${relEx(d)}</div>`; }
+      if (t === 'c') detail = `${cardHTML(item, { cls: 'big' })}<div class="kw">${kwList(D.CARDS[item.id], 0, 1)}</div>`;
+      if (t === 'r') { const d = D.RELICS[item.id]; detail = `<div class="panel" style="text-align:center"><div class="srel" style="margin:0 auto 8px;width:80px;height:80px;font-size:36px"><i class="fa-solid ${d.i}"></i></div><h2 class="serif">${d.name}</h2><p>${tyMark(d.d)}</p>${relEx(d)}</div>`; }
       if (t === 'p') { const d = D.POTIONS[item.id]; detail = `<div class="panel" style="text-align:center"><div style="font-size:44px;color:${d.c}"><i class="fa-solid ${d.i}"></i></div><h2 class="serif">${d.n}</h2><p>${d.d}</p>${potEx(d)}</div>`; }
       const m = modal(`${detail}<div class="row"><button class="btn ghost" data-a="x">닫기</button><button class="btn pri" data-a="buy" ${r.gold < item.price ? 'disabled' : ''}><i class="fa-solid fa-coins"></i>${item.price} 구매</button></div>`);
       m.onclick = ev => {
@@ -1070,4 +1094,6 @@
   if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data || {});
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   window.__S = S; window.__go = go; window.__startFight = startFight; window.__upd = () => updCombat(); window.__play = (k, t) => playCard(k, t); window.__cardInfo = k => cardInfo(k); window.__cardPick = l => cardPick(l, "등급 확인", () => {}, true);
+  // 점검용: 주소 끝에 #sel-check 를 붙여 열면 등급별 카드 1장씩으로 선택 표시를 확인합니다 (저장·진행에 영향 없음).
+  if (location.hash === '#sel-check') setTimeout(() => cardPick([1, 2, 3, 4, 5].map(t => ({ id: Object.values(D.CARDS).find(d => d.cls === 'w' && d.tier === t && d.rar !== 'basic').id, up: 0 })), '선택 표시 확인', () => {}, true), 900);
 })();

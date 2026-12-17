@@ -121,7 +121,7 @@
   /* ───────── 공용 · 희귀 (26) ───────── */
   add('r_wyrmscale', '용비늘', 'rare', 'fa-dragon', '전투 시작 시 갑주 4.', { combatStart: () => me('plate', 4) });
   add('r_twinblade', '쌍날 단검', 'rare', 'fa-hand-scissors', '매 3턴마다 메아리 1(다음 공격 카드가 두 번 발동).', { turnStart: () => { if (E.c.turn % 3 === 0) me('echo', 1); } });
-  add('r_starmap', '별의 지도', 'rare', 'fa-map-location-dot', '매 턴 처음 낸 카드가 공격이면 방어도 5, 스킬이면 무작위 적에게 피해 5.', { cardPlayed: x => { if (!turnOnce('_starmap')) return; if (isAtk(x)) E.block(P(), 5); else if (isSkl(x)) hitRnd(5); } });
+  add('r_starmap', '별의 지도', 'rare', 'fa-map-location-dot', '매 턴 처음 낸 카드가 공격 카드면 방어도 5, 스킬 카드면 무작위 적에게 피해 5.', { cardPlayed: x => { if (!turnOnce('_starmap')) return; if (isAtk(x)) E.block(P(), 5); else if (isSkl(x)) hitRnd(5); } });
   add('r_emberheart', '불씨 심장', 'rare', 'fa-heart-circle-bolt', '적이 쓰러지면 그 적의 화상만큼 다른 모든 적에게 화상.', { enemyDied: e => { const b = e && e.st && e.st.burn; if (b) toAll('burn', b); } });
   add('r_glacier', '빙하 조각', 'rare', 'fa-icicles', '턴 시작 시 모든 적에게 냉기 2.', { turnStart: () => toAll('chill', 2) });
   add('r_clockcore', '시계 심장', 'rare', 'fa-gears', '한 턴에 네 번째 카드를 낼 때 에너지 1, 카드 1장 뽑기.', { cardPlayed: () => { if (E.c.playedThisTurn === 4) { E.gainEnergy(1); E.draw(1); } } });

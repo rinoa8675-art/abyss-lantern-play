@@ -7,7 +7,6 @@
 .endt{bottom:calc(var(--hh) + 20px);min-height:42px}
 .piles{bottom:calc(var(--hh) + 22px);left:68px}
 .hand .card{height:calc(var(--cw)*1.6);transform-origin:50% 100%;transition:transform .2s cubic-bezier(.3,.8,.3,1),box-shadow .18s,filter .2s}
-.hand .card .ty{display:none}
 .hand .card .ban{height:calc(var(--cw)*.22);top:calc(var(--cw)*.04)}
 .hand .card .nm{font-size:calc(var(--cw)*.15);max-width:94%;padding-left:calc(var(--cw)*.22);letter-spacing:-.03em}
 .hand .card .artw{margin-top:calc(var(--cw)*.24);height:34%;width:88%}
@@ -16,7 +15,7 @@
 .hand .card .cost{width:calc(var(--cw)*.34);height:calc(var(--cw)*.34);left:calc(var(--cw)*-.05);top:calc(var(--cw)*-.05)}
 .hand .card .cost span{font-size:calc(var(--cw)*.21)}
 .hand .card .gem{top:calc(var(--cw)*.3)}
-.hand .card.sel{box-shadow:0 0 0 2px var(--gold2),0 0 30px rgba(255,226,122,.8),0 20px 40px rgba(0,0,0,.8)}
+.hand .card.sel{box-shadow:0 0 0 1.5px #0b0a10,0 0 0 4px var(--selc),0 0 26px 3px rgba(255,255,255,.55),0 20px 40px rgba(0,0,0,.8)}
 .hand .card.inn{animation:dealin2 .38s backwards}
 @keyframes dealin2{from{opacity:0;translate:-120px 40px;rotate:-20deg;scale:.6}}
 
@@ -200,3 +199,20 @@ background:linear-gradient(115deg,transparent 35%,rgba(200,230,255,.28) 48%,tran
 .savewarn{margin:10px auto 0;max-width:320px;padding:8px 12px;border-radius:10px;background:rgba(255,90,60,.14);border:1px solid rgba(255,120,80,.45);color:#ffcbb8;font-size:13px;line-height:1.4;text-align:center}
 .svs{margin:4px 0 8px;font-size:14px;line-height:1.45}.svs.ok{color:#9fe8a0}.svs.no{color:#ffb4a0}
 .svcode{width:100%;margin:10px 0;padding:10px;border-radius:10px;border:1px solid rgba(255,214,140,.3);background:rgba(0,0,0,.45);color:#f4ecdc;font:13px/1.4 ui-monospace,monospace;word-break:break-all;resize:vertical}
+
+/* ── 카드 유형(공격·스킬·파워) 색과 표기 ──
+   유형은 이름 띠 색 + 아이콘·글자로, 등급은 바깥 테두리로 나타냅니다.
+   띠 색은 등급 색(회색·파랑·금·보라·주황)·선택 표시(흰색)와 겹치지 않게 붉은색·청록·자주 (style.css의 .card.atk/.skl/.pow). */
+:root{--ty-atk:#ff9486;--ty-skl:#62e2cf;--ty-pow:#f590d4}
+.card.atk{--tyc:var(--ty-atk)}.card.skl{--tyc:var(--ty-skl)}.card.pow{--tyc:var(--ty-pow)}
+.card .ty .tyn{display:inline-flex;align-items:center;gap:.3em;color:var(--tyc,#e8d8bc)}
+.card .ty .tyi{font-size:.95em;letter-spacing:0}
+.tw{font-weight:800;white-space:nowrap}
+.tw.atk{color:var(--ty-atk)}.tw.skl{color:var(--ty-skl)}.tw.pow{color:var(--ty-pow)}
+.tw .tyi,.xk .tyi{font-size:.9em}
+/* 손패: 작은 카드에도 유형 표를 그림 아래 가운데에 */
+.hand .card .ty{position:absolute;left:50%;top:calc(var(--cw)*.645);transform:translateX(-50%);z-index:3;margin:0;gap:0;padding:.12em .55em;border-radius:999px;font-size:calc(var(--cw)*.13);line-height:1.15;letter-spacing:0;white-space:nowrap;background:color-mix(in srgb,var(--b2) 82%,#000);box-shadow:0 0 0 1px color-mix(in srgb,var(--tyc,#b8a890) 70%,transparent),0 1px 3px rgba(0,0,0,.7)}
+.hand .card .ty>i,.hand .card .ty .tnm{display:none}
+/* 상세보기의 유형 이름표 */
+.tyc{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-weight:900;font-size:13px;letter-spacing:.04em;color:#fff;background:#5a3a5a;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 2px 6px rgba(0,0,0,.5)}
+.tyc.atk{background:linear-gradient(180deg,#c4473a,#7a1c14)}.tyc.skl{background:linear-gradient(180deg,#1f9e8c,#0c5a4e)}.tyc.pow{background:linear-gradient(180deg,#c0489a,#6e1c56)}
