@@ -245,8 +245,8 @@ background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,.2));box-shadow:ins
 .scn p{margin:0;max-width:340px;color:#d7cfc2;font-size:16px}
 .opts{display:flex;flex-direction:column;gap:10px;width:min(360px,100%)}
 .opts .btn{justify-content:flex-start;text-align:left;line-height:1.3;padding:10px 16px;min-height:56px}
-.shop{flex:1;overflow:auto;padding:12px 10px 20px;display:flex;flex-direction:column;gap:14px;align-items:center}
-.shop h3{margin:4px 0 0;font-size:16px;color:var(--gold);width:100%;text-align:left;padding-left:6px}
+.shopw{flex:1;overflow:auto;padding:12px 10px 20px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.shopw h3{margin:4px 0 0;font-size:16px;color:var(--gold);width:100%;text-align:left;padding-left:6px}
 .sgrid{display:grid;grid-template-columns:repeat(3,var(--cw));gap:14px 10px;justify-content:center}
 .sitem{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
 .price{font-weight:800;color:var(--gold2);font-size:14px;display:flex;align-items:center;gap:4px}

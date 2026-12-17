@@ -948,7 +948,7 @@
   SCREENS.shop = () => {
     const r = E.run, s = r.shop; setUi({ scr: 'shop' });
     const pc = p => `<div class="price ${r.gold < p ? 'no' : ''}"><i class="fa-solid fa-coins"></i>${p}</div>`;
-    scr.innerHTML = topBar() + `<div class="shop"><div class="scn" style="flex:none;padding:6px 0 0"><h2 class="serif" style="font-size:24px"><i class="fa-solid fa-store" style="color:#7fe08a"></i> 떠돌이 상인</h2><p style="font-size:14px">"어둠 속에선 뭐든 비싸지. 그래도 살 만할걸?"</p></div>
+    scr.innerHTML = topBar() + `<div class="shopw"><div class="scn" style="flex:none;padding:6px 0 0"><h2 class="serif" style="font-size:24px"><i class="fa-solid fa-store" style="color:#7fe08a"></i> 떠돌이 상인</h2><p style="font-size:14px">"어둠 속에선 뭐든 비싸지. 그래도 살 만할걸?"</p></div>
       <h3>카드</h3><div class="sgrid">${s.cards.map((k, i) => `<div class="sitem ${k.sold ? 'sold' : ''}" data-s="c${i}">${k.sale ? '<span class="sale">할인</span>' : ''}${cardHTML(k)}${pc(k.price)}</div>`).join('')}</div>
       <h3>유물 · 물약</h3><div class="srow">${s.relics.map((x, i) => { const d = D.RELICS[x.id]; return `<div class="sitem ${x.sold ? 'sold' : ''}" data-s="r${i}"><div class="srel"><i class="fa-solid ${d.i}"></i></div>${pc(x.price)}</div>`; }).join('')}${s.potions.map((x, i) => { const d = D.POTIONS[x.id]; return `<div class="sitem ${x.sold ? 'sold' : ''}" data-s="p${i}"><div class="srel" style="color:${d.c};border-radius:50%"><i class="fa-solid ${d.i}"></i></div>${pc(x.price)}</div>`; }).join('')}</div>
       <h3>서비스</h3><div class="srow"><div class="sitem ${s.removed ? 'sold' : ''}" data-s="rm"><div class="srel" style="color:#ff8a8a"><i class="fa-solid fa-trash-can"></i></div><small>카드 제거</small>${pc(s.removeCost)}</div></div>
