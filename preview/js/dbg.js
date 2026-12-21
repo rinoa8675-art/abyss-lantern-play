@@ -8,7 +8,7 @@
   const run = cls => { E.newRun(D.CLASSES[cls] ? cls : 'w', 0, 20261221); return E.run; };
   const relics = (r, n) => { for (const id of Object.keys(D.RELICS).filter(id => D.RELICS[id].rar === 'common' && !D.RELICS[id].cls && !D.RELICS[id].pickup).slice(0, n)) if (!r.relics.includes(id)) r.relics.push(id); };
   const SC = {
-    // 보스전: 내 상태가 두 줄이 될 만큼 많고, 보스에게 약화 효과가 여러 개 걸린 장면 (:many 는 보스 상태를 두 줄로, :two 는 손패 두 줄)
+    // 보스전: 내 상태가 두 줄이 될 만큼 많고, 보스에게 약화 효과가 여러 개 걸린 장면 (:many 보스 상태 두 줄, :two 손패 두 줄, :one 손패 4장, :plain 내 상태 한 줄. 쉼표로 여러 개)
     boss() {
       const r = run(); r.act = 2; r.floor = 39; r.maxHp = 84; r.hp = 42; r.gold = 61; relics(r, 9);
       window.__startFight(['heart'], 'boss');
@@ -17,12 +17,15 @@
       Object.assign(e.st, { burn: 14, bleed: 4, vuln: 3, weak: 2 });
       if (arg.includes('many')) Object.assign(e.st, { str: 6, plate: 4, thorns: 2, regen: 3, grow: 1, frail: 2, enrage: 1 });
       if (arg.includes('two')) E.addCard('w_strike', 'hand', 3);
+      if (arg.includes('one')) E.c.discard.push(...E.c.hand.splice(4));
+      if (arg.includes('plain')) for (const k of Object.keys(P.st)) if (k !== 'str') P.st[k] = 0;
       e.hp = 148; window.__upd();
     },
     // 적 여러 마리: 약한 적 묶음에 약화 효과를 걸어 둔 장면 (:5 처럼 수를 줄 수 있음)
     foes() {
-      const r = run(); relics(r, 6); const n = Math.max(1, Math.min(5, +arg || 3));
+      const r = run(); relics(r, 6); const n = Math.max(1, Math.min(5, parseInt(arg, 10) || 3));
       const id = D.ACTS[0].weak[0][0]; window.__startFight(Array.from({ length: n }, () => id), 'battle');
+      if (arg.includes('one')) E.c.discard.push(...E.c.hand.splice(4));
       for (const e of E.c.enemies) Object.assign(e.st, { burn: 5, vuln: 2, weak: 1, bleed: 3 });
       window.__upd();
     },

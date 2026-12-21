@@ -636,24 +636,33 @@
   }
   // 적 자리가 모자라면(손패가 두 줄이 되거나, 내 상태·적 상태 줄이 늘어나면) 적 그림만 줄입니다.
   // 다음 행동·체력바·상태 아이콘·이름은 제 크기로 두어, 줄어들거나 내 체력바 뒤로 밀려 안 보이는 일이 없게 합니다.
-  // 그림을 가장 작게(SPMIN) 해도 넘칠 때에만 적 칸 전체를 조금 줄입니다.
+  // 적이 하나뿐인데 그림을 많이 줄여야 하면(보스전에서 손패가 두 줄일 때 등) 그림을 왼쪽, 정보를 오른쪽에 두는 가로 배치(.foes.side)로 바꿉니다.
+  // 그래도 넘칠 때에만 적 칸 전체를 조금 줄입니다.
   window.__fitFoes = () => fitFoes();
-  const SPMIN = .3; let fitQ = 0, foeRO = null;
+  const SPMIN = .3, SIDE_AT = .62; let fitQ = 0, foeRO = null;
   function queueFit() { if (fitQ) return; fitQ = requestAnimationFrame(() => { fitQ = 0; fitFoes(); }); }
   function fitFoes() {
     const f = $('#foes'); if (!f) return; const kids = $$('.foe:not(.dead)', f); if (!kids.length) return;
-    const cs = getComputedStyle(f), have = f.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    const cs = getComputedStyle(f), px = v => parseFloat(v) || 0;
+    const have = f.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom), W = f.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight);
+    if (have < 20) return;
     const need = () => { let t = 1e9, b = -1e9; for (const k of kids) { t = Math.min(t, k.offsetTop); b = Math.max(b, k.offsetTop + k.offsetHeight); } return b - t; };
-    const set = (z, zm) => { f.style.setProperty('--spz', z.toFixed(2)); for (const k of kids) k.style.zoom = zm > .995 ? '' : zm.toFixed(3); };
-    let z = 1, zm = 1; set(1, 1); const n1 = need();
+    const set = (side, z, zm) => { f.classList.toggle('side', side); f.style.setProperty('--spz', z.toFixed(2)); for (const k of kids) k.style.zoom = zm > .995 ? '' : zm.toFixed(3); };
+    let side = false, z = 1, zm = 1; set(false, 1, 1); const n1 = need();
     if (n1 > have + 1) {
-      set(.5, 1); const slope = (n1 - need()) / .5; // 그림 크기에 따라 높이가 줄어드는 정도
-      z = slope > 1 ? Math.max(SPMIN, Math.min(1, Math.floor((1 - (n1 - have) / slope) * 100) / 100)) : SPMIN;
-      set(z, 1); let n2 = need();
-      if (n2 > have + 1 && z > SPMIN) { z = Math.max(SPMIN, z - .03); set(z, 1); n2 = need(); }
-      if (n2 > have + 1) zm = Math.max(.45, have / n2);
+      set(false, .5, 1); const slope = (n1 - need()) / .5; // 그림 크기에 따라 높이가 줄어드는 정도
+      const zr = slope > 1 ? 1 - (n1 - have) / slope : 0;
+      if (kids.length === 1 && zr < SIDE_AT) {
+        side = true; f.style.setProperty('--sph', Math.max(48, Math.min(Math.floor(have), Math.round(W * .44))) + 'px');
+        set(true, 1, 1); const n2 = need(); if (n2 > have + 1) zm = Math.max(.5, have / n2);
+      } else {
+        z = Math.max(SPMIN, Math.min(1, Math.floor(zr * 100) / 100));
+        set(false, z, 1); let n2 = need();
+        if (n2 > have + 1 && z > SPMIN) { z = Math.max(SPMIN, z - .03); set(false, z, 1); n2 = need(); }
+        if (n2 > have + 1) zm = Math.max(.45, have / n2);
+      }
     }
-    set(z, zm);
+    set(side, z, zm);
   }
   function layoutHand() {
     const hand = $('#hand'), hz = $('#handz'); if (!hand || !E.c) return;
