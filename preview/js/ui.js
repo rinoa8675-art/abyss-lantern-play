@@ -937,7 +937,7 @@
       const b = e.target.closest('[data-r]'); if (!b) return; const k = b.dataset.r;
       if (k === 'gold') { r.gold += rw.gold; tk.gold = 1; sfx('coin'); }
       if (k === 'potion') { const i = r.potions.indexOf(null); if (i < 0) { toast('물약 칸이 가득 찼습니다. 하나를 버려 주세요.'); return; } r.potions[i] = rw.potion; tk.potion = 1; sfx('buff'); }
-      if (k === 'relic' || k === 'relic2') { E.addRelic(r, rw[k]); tk[k] = 1; sfx('relic'); toast(D.RELICS[rw[k]].name + ' 획득'); }
+      if (k === 'relic' || k === 'relic2') { E.addRelic(r, rw[k]); tk[k] = 1; sfx('relic'); if (!E.upLog.length) toast(D.RELICS[rw[k]].name + ' 획득'); }
       if (k === 'cards') return cardPick(rw.cards.map(x => ({ id: x.id, up: x.up })), '카드 1장을 고르세요', sel => { if (sel) { E.addToDeck(r, sel.id, sel.up); tk.cards = 1; sfx('get' + (D.CARDS[sel.id].tier || 1)); toast(D.CARDS[sel.id].name + ' 추가'); } save(); go('reward'); }, true);
       if (k === 'next') {
         const left = (!tk.gold && rw.gold) || (rw.relic && !tk.relic);

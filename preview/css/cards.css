@@ -223,7 +223,7 @@ background:linear-gradient(115deg,transparent 35%,rgba(200,230,255,.28) 48%,tran
 .foe .sts{margin-top:3px}
 .foe .sts:empty{display:none}
 /* 가로 배치: 적이 하나이고 세로 자리가 모자랄 때 그림은 왼쪽, 이름·다음 행동·체력바·상태는 오른쪽 */
-.foes.side .foe{display:grid;grid-template-columns:var(--sph,96px) minmax(0,1fr);grid-template-areas:"sp nm" "sp it" "sp hp" "sp st";align-content:center;justify-items:start;column-gap:14px;row-gap:3px;width:100%;max-width:none;padding:0 8px 0 4px}
+.foes.side .foe{display:grid;grid-template-columns:var(--sph,96px) minmax(0,1fr);grid-template-rows:1fr auto auto auto auto 1fr;grid-template-areas:"sp ." "sp nm" "sp it" "sp hp" "sp st" "sp .";justify-items:start;column-gap:14px;row-gap:4px;width:100%;max-width:none;padding:0 8px 0 4px}
 .foes.side .foe .sp{grid-area:sp;width:var(--sph,96px)}
 .foes.side .foe .fname{grid-area:nm;margin:0}
 .foes.side .foe .intent{grid-area:it;margin:0;animation:none}
