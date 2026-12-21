@@ -15,7 +15,8 @@
   S.sound = true; if (meta.sound === false && !STORE.get('abyss-lantern-audio-v1') && !STORE.get('abyss-lantern-audio-v2')) SND.set({ mute: true });
   const saveMeta = () => ls.set(META, meta);
   let hotSave = null;
-  const save = () => { if (!E.run) return; ls.set(SAVE, E.run); hotSave = JSON.stringify(E.run); };
+  // 끝난 여정(over)은 저장하지 않습니다. 여정 끝 화면에서 창을 닫아도 끝난 여정이 '이어하기'로 되살아나지 않게 합니다.
+  const save = () => { if (!E.run || E.run.over) return; ls.set(SAVE, E.run); hotSave = JSON.stringify(E.run); };
   const clearSave = () => { ls.del(SAVE); hotSave = null; };
   const TYPE_N = { atk: '공격', skl: '스킬', pow: '파워', curse: '저주', status: '상태이상' };
   // 카드 유형 표기: 아이콘·색·설명 (색은 css의 --ty-* 와 같음. 등급 테두리·선택 표시 색과 겹치지 않게 붉은색·청록·자주)
@@ -241,7 +242,8 @@
   /* 타이틀 */
   SCREENS.title = () => {
     setBg(2);
-    const has = !!ls.get(SAVE);
+    const sv = ls.get(SAVE); if (sv && sv.over) clearSave();
+    const has = !!(sv && !sv.over);
     scr.innerHTML = `<div class="title"><div class="lantern"><div class="hal"></div><svg viewBox="0 0 120 150"><path d="M60 4 Q60 0 64 4 L64 16" stroke="#6b5520" stroke-width="4" fill="none"/><path d="M40 24 L80 24 L88 40 L32 40 Z" fill="#3a2a14" stroke="#c9a23a" stroke-width="2"/><rect x="34" y="40" width="52" height="78" rx="8" fill="rgba(255,207,91,.12)" stroke="#c9a23a" stroke-width="3"/><path d="M34 70 L86 70 M60 40 L60 118" stroke="#c9a23a" stroke-width="1.5" opacity=".5"/><path d="M30 118 L90 118 L82 134 L38 134 Z" fill="#3a2a14" stroke="#c9a23a" stroke-width="2"/></svg><div class="fl"></div></div>
       <h1 class="logo serif">심연의 등불<small>ABYSS LANTERN</small></h1>
       <div class="menu">${has ? '<button class="btn pri" data-a="cont"><i class="fa-solid fa-play"></i>이어하기</button>' : ''}<button class="btn ${has ? '' : 'pri'}" data-a="new"><i class="fa-solid fa-fire-flame-simple"></i>새 여정</button><div class="mrow"><button class="btn ghost sm" data-a="lb"><i class="fa-solid fa-ranking-star"></i>기록 보드</button><button class="btn ghost sm" data-a="how"><i class="fa-solid fa-book-open"></i>플레이 방법</button><button class="btn ghost sm" data-a="snd"><i class="fa-solid ${SND.cfg.mute ? 'fa-volume-xmark' : 'fa-volume-high'}"></i>소리 설정</button><button class="btn ghost sm" data-a="svm"><i class="fa-solid fa-floppy-disk"></i>저장 관리</button></div></div>${STORE.ok ? '' : '<div class="savewarn"><i class="fa-solid fa-triangle-exclamation"></i> 이 브라우저는 저장을 막고 있어요. 창을 닫기 전에 저장 관리에서 저장 코드를 복사해 두세요.</div>'}
@@ -369,7 +371,7 @@
     upNote();
   }
   function resume(run) {
-    if (!run) return go('title');
+    if (!run || run.over) return go('title');
     E.run = run; E.c = null; E.upLog.length = 0; drone(S.sound); setBg(Math.min(run.act, 2));
     const u = run.ui || {};
     if (u.scr === 'combat' && u.group) return startFight(u.group, u.kind, u.ringItem, true);
