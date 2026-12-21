@@ -43,6 +43,19 @@
       r.over = arg.split(',')[0] === 'win' ? 'win' : 'lose'; if (r.over === 'win') { r.act = 3; r.floor = 39; r.stats.floors = 39; r.stats.bosses = 3; }
       window.__endRun();
     },
+    // 기록 보드: 이 브라우저 기록을 여러 개 채워 넣고 보드를 엽니다. :on 은 함께 보는 기록판을 가짜 자료로 흉내 내고(내 기록은 12위), :off 는 연결 실패를 흉내 냅니다.
+    board() {
+      const names = ['재완', '등불지기', 'ㅇㅇ', 'Abyss Walker 7', '열두글자짜리긴이름이에요', '😀고양이', '카인장인', 'moon', '나그네 X1Y2', '심연탐험가', '초보', '늦깎이'];
+      const cls = Object.keys(D.CLASSES), me = BOARD.myId();
+      const mk = i => ({ s: 1480 - i * 97, cls: cls[i % cls.length], asc: i % 4 === 0 ? 3 - (i % 3) : 0, win: i < 3 ? 1 : 0, act: i < 7 ? 2 : 1, fl: 39 - i * 2 });
+      if (BOARD.local().length < 10) for (let i = 0; i < 12; i++) BOARD.record(mk(i));
+      if (arg === 'on' || arg === 'off') {
+        const top = Array.from({ length: 14 }, (_, i) => Object.assign(mk(i), { id: i === 11 ? me : 'dbgplayer' + String(i).padStart(3, '0'), n: i === 11 ? BOARD.myName() : names[i % names.length], t: Date.now() - i * 86400000 }));
+        BOARD.ONLINE.url = 'dbg'; BOARD.cached = () => null;
+        BOARD.sync = () => new Promise((ok, no) => setTimeout(() => (arg === 'on' ? ok(top) : no(new Error('dbg'))), 900));
+      }
+      window.__go('title'); window.__board();
+    },
   };
   if (SC[what]) setTimeout(() => { try { SC[what](); } catch (e) { console.error(e); document.title = 'dbg error: ' + e.message; } }, 700);
 })();

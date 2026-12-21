@@ -285,3 +285,11 @@ background:linear-gradient(115deg,transparent 35%,rgba(200,230,255,.28) 48%,tran
 .cgrid.upg.n2,.cgrid.upg.n4{grid-template-columns:repeat(2,var(--cw))}
 .cgrid.upg .card{cursor:default}
 .cgrid.upg .card:active{transform:none}
+
+/* 여정 끝 화면: 낮은 화면에서도 한 번에 보이게 조금 촘촘히 */
+.scn.end{gap:11px;padding:12px 20px;scrollbar-width:none}
+.scn.end::-webkit-scrollbar{display:none}
+.scn.end .big{font-size:50px;line-height:1}
+.scn.end h2{font-size:30px!important}
+.scn.end .stats div{padding:6px 8px}
+.scn.end .stats b{font-size:20px}
