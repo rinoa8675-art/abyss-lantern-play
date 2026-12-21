@@ -147,5 +147,6 @@ var BOARD = (function () {
     if (q || mine) sync().catch(() => { });
   }
 
+  if (STORE.dbg) ONLINE.url = ''; // 점검용 장면에서는 함께 보는 기록판을 건드리지 않습니다.
   return Object.assign({}, pure, { ONLINE, get online() { return !!ONLINE.url; }, profile, hasName, myId, myName, tag, defaultName, setName, local, record, exportData, importData, cached, sync, renameOnline });
 })();
