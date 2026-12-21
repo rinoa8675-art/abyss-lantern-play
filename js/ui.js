@@ -7,6 +7,7 @@
   document.body.insertAdjacentHTML('afterbegin', ART.defs());
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  const VER = 'v2.6.0';
   const S = { scr: 'title', sel: null, busy: false, cls: 'w', asc: 0, sound: true, potSel: null };
   const SAVE = 'abyss-lantern-run-v1', META = 'abyss-lantern-meta-v1';
   const ls = { get: k => STORE.getJ(k), set: (k, v) => STORE.setJ(k, v), del: k => STORE.del(k) };
@@ -234,7 +235,7 @@
   window.__explain = explain;
 
   /* ───────── 화면 전환 ───────── */
-  function go(name, ...a) { { const lv = document.getElementById('lowv'); if (lv) lv.classList.toggle('on', false); } S.scr = name; S.sel = null; closeOv(); scr.innerHTML = ''; if (MUS[name]) SND.music(musKey(MUS[name])); SCREENS[name](...a); }
+  function go(name, ...a) { { const lv = document.getElementById('lowv'); if (lv) lv.classList.toggle('on', false); } S.scr = name; S.sel = null; closeOv(); scr.innerHTML = ''; if (MUS[name]) SND.music(musKey(MUS[name])); SCREENS[name](...a); upNote(); }
   const SCREENS = {};
 
   /* 타이틀 */
@@ -243,9 +244,10 @@
     const has = !!ls.get(SAVE);
     scr.innerHTML = `<div class="title"><div class="lantern"><div class="hal"></div><svg viewBox="0 0 120 150"><path d="M60 4 Q60 0 64 4 L64 16" stroke="#6b5520" stroke-width="4" fill="none"/><path d="M40 24 L80 24 L88 40 L32 40 Z" fill="#3a2a14" stroke="#c9a23a" stroke-width="2"/><rect x="34" y="40" width="52" height="78" rx="8" fill="rgba(255,207,91,.12)" stroke="#c9a23a" stroke-width="3"/><path d="M34 70 L86 70 M60 40 L60 118" stroke="#c9a23a" stroke-width="1.5" opacity=".5"/><path d="M30 118 L90 118 L82 134 L38 134 Z" fill="#3a2a14" stroke="#c9a23a" stroke-width="2"/></svg><div class="fl"></div></div>
       <h1 class="logo serif">심연의 등불<small>ABYSS LANTERN</small></h1>
-      <div class="menu">${has ? '<button class="btn pri" data-a="cont"><i class="fa-solid fa-play"></i>이어하기</button>' : ''}<button class="btn ${has ? '' : 'pri'}" data-a="new"><i class="fa-solid fa-fire-flame-simple"></i>새 여정</button><button class="btn ghost" data-a="how"><i class="fa-solid fa-book-open"></i>플레이 방법</button><button class="btn ghost sm" data-a="snd"><i class="fa-solid ${SND.cfg.mute ? 'fa-volume-xmark' : 'fa-volume-high'}"></i>소리 설정</button><button class="btn ghost sm" data-a="svm"><i class="fa-solid fa-floppy-disk"></i>저장 관리</button></div>${STORE.ok ? '' : '<div class="savewarn"><i class="fa-solid fa-triangle-exclamation"></i> 이 브라우저는 저장을 막고 있어요. 창을 닫기 전에 저장 관리에서 저장 코드를 복사해 두세요.</div>'}
+      <div class="menu">${has ? '<button class="btn pri" data-a="cont"><i class="fa-solid fa-play"></i>이어하기</button>' : ''}<button class="btn ${has ? '' : 'pri'}" data-a="new"><i class="fa-solid fa-fire-flame-simple"></i>새 여정</button><div class="mrow"><button class="btn ghost sm" data-a="lb"><i class="fa-solid fa-ranking-star"></i>기록 보드</button><button class="btn ghost sm" data-a="how"><i class="fa-solid fa-book-open"></i>플레이 방법</button><button class="btn ghost sm" data-a="snd"><i class="fa-solid ${SND.cfg.mute ? 'fa-volume-xmark' : 'fa-volume-high'}"></i>소리 설정</button><button class="btn ghost sm" data-a="svm"><i class="fa-solid fa-floppy-disk"></i>저장 관리</button></div></div>${STORE.ok ? '' : '<div class="savewarn"><i class="fa-solid fa-triangle-exclamation"></i> 이 브라우저는 저장을 막고 있어요. 창을 닫기 전에 저장 관리에서 저장 코드를 복사해 두세요.</div>'}
+      <button class="whoami" data-a="name" aria-label="이름 바꾸기"><i class="fa-solid fa-user-pen"></i><b>${esc(BOARD.myName())}</b><span>이름 바꾸기</span></button>
       <div class="hint">기록: 여정 ${meta.runs}회 · 승리 ${meta.wins}회${meta.best ? ' · 최고 점수 ' + meta.best : ''}</div>
-      <div class="ver">v2.5.1 · 오리지널 게임</div></div>`;
+      <div class="ver">${VER} · 오리지널 게임</div></div>`;
     scr.onclick = e => {
       const a = e.target.closest('[data-a]'); if (!a) return; sfx('click'); actx();
       if (a.dataset.a === 'new') { if (has) { confirmBox('진행 중인 여정이 사라집니다. 새로 시작할까요?', () => go('pick')); } else go('pick'); }
@@ -253,8 +255,74 @@
       if (a.dataset.a === 'how') howTo();
       if (a.dataset.a === 'snd') soundMenu(() => go('title'));
       if (a.dataset.a === 'svm') saveMenu(() => go('title'));
+      if (a.dataset.a === 'lb') boardMenu();
+      if (a.dataset.a === 'name') nameMenu(false);
     };
+    // 이 브라우저를 처음 보면 이름을 묻습니다. 한 번 정하면 다음부터는 묻지 않습니다.
+    if (!BOARD.hasName() && !S.asked) { S.asked = 1; nameMenu(true); }
   };
+  /* ───────── 이름 · 기록 보드 (js/board.js) ───────── */
+  function nameMenu(first, after) {
+    const cur = BOARD.hasName() ? BOARD.profile().name : '';
+    const m = modal(`<h2 class="serif">${first ? '이름을 알려 주세요' : '이름 바꾸기'}</h2><p class="sub nmsub">기록 보드에 이 이름으로 올라가요.<br>이 브라우저가 기억해 두고 다음부터는 묻지 않아요.</p><input id="nmin" class="nmin" type="text" maxlength="24" value="${esc(cur)}" placeholder="이름 (${BOARD.NAME_MAX}자까지)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="이름"><p class="hint">브라우저 번호 #${BOARD.tag()} · 이름은 제목 화면에서 언제든 바꿀 수 있어요.</p><div class="row"><button class="btn ghost" data-a="x">${first ? '나중에' : '취소'}</button><button class="btn pri" data-a="ok">확인</button></div>`, 'nm');
+    const inp = $('#nmin', m);
+    const done = ok => {
+      const v = BOARD.cleanName(inp.value);
+      if (ok && !v) { toast('이름을 한 글자 이상 적어 주세요'); inp.focus(); return; }
+      if (ok || first) { const nm = BOARD.setName(ok ? v : ''); if (ok && nm !== cur) { toast(nm + ' 님, 반가워요'); BOARD.renameOnline(); } }
+      closeOv(); if (after) after(); else if (S.scr === 'title') go('title');
+    };
+    m.onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; sfx('click'); done(a.dataset.a === 'ok'); };
+    inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); done(true); } };
+  }
+  function recRow(x, rk, me, hl) {
+    const c = D.CLASSES[x.cls] || {}, act = D.ACTS[Math.min(x.act, 2)];
+    const dt = x.t ? new Date(x.t) : null;
+    const sub = [`<span style="color:${c.color || '#ccc'}">${esc(c.name || '')}</span>`, x.win ? '<span class="win"><i class="fa-solid fa-sun"></i> 승리</span>' : esc(`${act ? act.sub : ''} ${x.fl}층`), x.asc ? '심연 ' + x.asc : '', dt ? `${dt.getMonth() + 1}.${dt.getDate()}` : ''].filter(Boolean).join(' · ');
+    return `<div class="lbr ${me ? 'me' : ''} ${hl ? 'new' : ''}"><span class="rk r${rk}">${rk}</span><div class="who"><b>${esc(x.n)}</b>${me ? '<em>나</em>' : ''}${hl ? '<em class="nw">이번 기록</em>' : ''}<small>${sub}</small></div><b class="sc">${x.s}</b></div>`;
+  }
+  // 기록 보드: 함께 보는 기록(연결돼 있을 때)과 이 브라우저 기록. hl: 방금 끝난 여정의 기록(강조)
+  function boardMenu(after, hl) {
+    const on = BOARD.online, myid = BOARD.myId(); let tab = on ? 'on' : 'me';
+    const st = { top: null, loading: on, err: false };
+    const isHl = x => !!(hl && x.t === hl.t && x.s === hl.s && x.id === hl.id);
+    const m = modal('', 'lb');
+    const draw = () => {
+      let body = '', foot = '';
+      if (tab === 'me') {
+        const l = BOARD.local().slice(0, BOARD.TOP);
+        body = l.length ? l.map((x, i) => recRow(x, i + 1, false, isHl(x))).join('') : '<p class="hint lbe">아직 끝난 여정이 없어요.<br>여정이 끝나면 점수가 여기에 남아요.</p>';
+        foot = '이 브라우저에서 끝낸 여정 가운데 점수가 높은 10개예요.';
+      } else {
+        const top = st.top;
+        if (!top) body = st.loading ? '<p class="hint lbe"><i class="fa-solid fa-spinner fa-spin"></i> 기록을 불러오는 중…</p>' : '<p class="hint lbe">기록판을 불러오지 못했어요.<br>인터넷 연결을 확인하고 다시 열어 주세요.</p>';
+        else if (!top.length) body = '<p class="hint lbe">아직 올라온 기록이 없어요.<br>첫 기록의 주인공이 되어 보세요.</p>';
+        else {
+          body = top.slice(0, BOARD.TOP).map((x, i) => recRow(x, i + 1, x.id === myid, isHl(x))).join('');
+          const mi = top.findIndex(x => x.id === myid); if (mi >= BOARD.TOP) body += '<div class="lbsep"><i class="fa-solid fa-ellipsis-vertical"></i></div>' + recRow(top[mi], mi + 1, true, isHl(top[mi]));
+        }
+        foot = (st.err && top ? '지금은 연결이 안 돼 마지막으로 불러온 기록이에요. ' : '') + '한 사람당 가장 높은 기록 하나가 올라가요.';
+      }
+      m.innerHTML = `<h2 class="serif"><i class="fa-solid fa-ranking-star"></i> 기록 보드</h2>${on ? `<div class="lbtabs"><button class="${tab === 'on' ? 'on' : ''}" data-t="on">모두의 TOP 10</button><button class="${tab === 'me' ? 'on' : ''}" data-t="me">이 브라우저</button></div>` : '<p class="sub">이 브라우저 TOP 10</p>'}<div class="lbl">${body}</div><p class="hint lbf">${foot}</p><div class="row"><button class="btn pri" data-a="x">닫기</button></div>`;
+    };
+    m.onclick = e => {
+      const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; sfx('click'); return draw(); }
+      if (e.target.closest('[data-a]')) { sfx('click'); closeOv(); if (after) after(); }
+    };
+    if (on) { const c = BOARD.cached(); if (c) st.top = c.top; BOARD.sync().then(top => { st.top = top; st.loading = false; st.err = false; if (m.isConnected) draw(); }, () => { st.loading = false; st.err = true; if (m.isConnected) draw(); }); }
+    draw();
+  }
+  // 유물·사건이 무작위로 강화한 카드가 무엇인지 알려 줍니다 (엔진의 E.upLog).
+  function upNote() {
+    if (!E.upLog || !E.upLog.length) return;
+    const logs = E.upLog.splice(0); if (!E.run) return;
+    const ids = [].concat(...logs.map(l => l.ids)), want = logs.reduce((n, l) => n + l.want, 0), src = (logs.find(l => l.src) || {}).src;
+    const by = src ? `'${src}' 효과로 ` : '';
+    if (!ids.length) { toast('강화할 수 있는 카드가 없었습니다'); return; }
+    const m = modal(`<h2 class="serif"><i class="fa-solid fa-hammer"></i> 카드 ${ids.length}장 강화</h2><p class="sub">${esc(by)}아래 카드가 강화되었습니다.${ids.length < want ? `<br>강화할 수 있는 카드가 ${ids.length}장뿐이었습니다.` : ''}</p><div class="cgrid upg n${Math.min(ids.length, 6)}">${ids.map(id => cardHTML({ id, up: 1 })).join('')}</div><button class="btn pri" data-a="x">확인</button>`, 'upn');
+    m.onclick = e => { if (e.target.closest('[data-a]')) { sfx('click'); closeOv(); } };
+    sfx('buff');
+  }
   function confirmBox(msg, yes) {
     const m = modal(`<div class="panel" style="text-align:center"><p style="margin:0 0 14px;font-size:16px">${esc(msg)}</p><div class="row"><button class="btn ghost" data-a="n">취소</button><button class="btn pri" data-a="y">확인</button></div></div>`);
     m.onclick = e => { const a = e.target.closest('[data-a]'); if (!a) { if (e.target === m) closeOv(); return; } closeOv(); if (a.dataset.a === 'y') yes(); };
@@ -267,7 +335,8 @@
       <p><b style="color:var(--gold2)">카드 유형</b> 이름 띠 색과 카드의 표시로 구분합니다. <span class="tw atk">${tyIcon('atk')} 공격 카드</span>는 붉은 띠, <span class="tw skl">${tyIcon('skl')} 스킬 카드</span>는 청록 띠(방어 카드 포함), <span class="tw pow">${tyIcon('pow')} 파워 카드</span>는 자주 띠이며 한 번 내면 전투 내내 이어집니다. 카드 바깥 테두리 색은 등급(일반·매직·레어·유니크·신화)입니다.</p>
       <p><b style="color:var(--gold2)">고리 탐험</b> 고리 모양 통로에서 눈앞의 두 칸 중 하나를 고릅니다. 고를 때마다 등불 기름이 줄고, 기름이 떨어지면 한 걸음마다 체력을 잃습니다. 세 걸음 뒤 출구가 나타납니다. 괴물은 몰래 지나갈 수도 있습니다.</p>
       <p><b style="color:var(--gold2)">팁</b> 카드를 길게 누르면 크게 보고 용어 설명을 볼 수 있습니다. 적이나 유물, 상태 아이콘을 누르면 설명이 나옵니다. 덱이 얇을수록 좋은 카드가 자주 나옵니다.</p>
-      <p><b style="color:var(--gold2)">심연 단계</b> 승리하면 더 어려운 단계가 열립니다.</p></div><button class="btn pri" data-a="x">알겠어요</button>`);
+      <p><b style="color:var(--gold2)">심연 단계</b> 승리하면 더 어려운 단계가 열립니다.</p>
+      <p><b style="color:var(--gold2)">기록 보드</b> 여정이 끝나면 점수가 기록 보드에 남습니다. 이름은 제목 화면에서 바꿀 수 있습니다.</p></div><button class="btn pri" data-a="x">알겠어요</button>`);
     m.onclick = e => { if (e.target.closest('[data-a]')) closeOv(); };
   }
 
@@ -297,10 +366,11 @@
     const r = E.run, a = D.ACTS[r.act]; setBg(r.act); save();
     scr.innerHTML = `<div class="title"><div class="hint" style="letter-spacing:6px;color:var(--gold)">${a.sub}</div><h1 class="logo serif" style="font-size:44px">${a.name}</h1><p style="color:#cfc7ba;max-width:300px">${['재가 내리는 숲. 등불만이 길을 비춥니다.', '물에 잠긴 옛 성채. 차가운 것들이 깨어납니다.', '별빛조차 닿지 않는 바닥. 심연의 심장이 뛰고 있습니다.'][r.act]}</p><button class="btn pri" data-a="go">나아가기</button></div>`;
     scr.onclick = e => { if (e.target.closest('[data-a]')) { sfx('click'); go('map'); } };
+    upNote();
   }
   function resume(run) {
     if (!run) return go('title');
-    E.run = run; E.c = null; drone(S.sound); setBg(Math.min(run.act, 2));
+    E.run = run; E.c = null; E.upLog.length = 0; drone(S.sound); setBg(Math.min(run.act, 2));
     const u = run.ui || {};
     if (u.scr === 'combat' && u.group) return startFight(u.group, u.kind, u.ringItem, true);
     if (u.scr === 'reward' && run.rw) return go('reward');
@@ -397,7 +467,7 @@
   function saveMenu(after) {
     const st = STORE.ok ? '<p class="svs ok"><i class="fa-solid fa-circle-check"></i> 이 기기 브라우저에 자동으로 저장하고 있어요. 같은 브라우저로 다시 열면 이어하기가 돼요.</p>'
       : '<p class="svs no"><i class="fa-solid fa-triangle-exclamation"></i> 이 브라우저는 저장을 막고 있어요. 창을 닫으면 진행이 사라지니 아래 저장 코드를 복사해 두세요.</p>';
-    const m = modal(`<h2 class="serif">저장 관리</h2>${st}<p class="hint">저장 코드로 다른 기기·브라우저에 진행과 기록을 옮길 수 있어요.</p><div class="menu"><button class="btn pri" data-a="cp"><i class="fa-solid fa-copy"></i>저장 코드 복사</button></div><textarea id="svcode" class="svcode" rows="3" placeholder="저장 코드를 여기에 붙여넣기" spellcheck="false" autocomplete="off"></textarea><div class="row"><button class="btn ghost" data-a="x">닫기</button><button class="btn" data-a="ld"><i class="fa-solid fa-file-import"></i>불러오기</button></div>`);
+    const m = modal(`<h2 class="serif">저장 관리</h2>${st}<p class="hint">저장 코드로 다른 기기·브라우저에 진행과 기록, 이름을 옮길 수 있어요.</p><div class="menu"><button class="btn pri" data-a="cp"><i class="fa-solid fa-copy"></i>저장 코드 복사</button></div><textarea id="svcode" class="svcode" rows="3" placeholder="저장 코드를 여기에 붙여넣기" spellcheck="false" autocomplete="off"></textarea><div class="row"><button class="btn ghost" data-a="x">닫기</button><button class="btn" data-a="ld"><i class="fa-solid fa-file-import"></i>불러오기</button></div>`);
     const ta = m.querySelector('#svcode');
     m.onclick = e => {
       const a = e.target.closest('[data-a]'); if (!a) return; sfx('click');
@@ -405,7 +475,7 @@
       if (k === 'x') { closeOv(); if (after) after(); return; }
       if (k === 'cp') {
         if (E.run) save();
-        const code = STORE.encode({ v: 1, run: ls.get(SAVE), meta });
+        const code = STORE.encode(Object.assign({ v: 1, run: ls.get(SAVE), meta }, BOARD.exportData()));
         ta.value = code; ta.select();
         const done = () => toast('저장 코드를 복사했어요');
         try { navigator.clipboard.writeText(code).then(done, () => toast('위 칸의 코드를 길게 눌러 복사해 주세요')); } catch (er) { toast('위 칸의 코드를 길게 눌러 복사해 주세요'); }
@@ -413,7 +483,7 @@
       if (k === 'ld') {
         const d = STORE.decode(ta.value);
         if (!d || !d.meta) return toast('저장 코드를 읽을 수 없어요');
-        const apply = () => { meta = Object.assign({ maxAsc: {}, runs: 0, wins: 0, best: 0, sound: true }, d.meta); saveMeta(); if (d.run && d.run.cls) ls.set(SAVE, d.run); else clearSave(); E.run = null; E.c = null; closeOv(); toast('저장 코드를 불러왔어요'); go('title'); };
+        const apply = () => { meta = Object.assign({ maxAsc: {}, runs: 0, wins: 0, best: 0, sound: true }, d.meta); saveMeta(); BOARD.importData(d); if (d.run && d.run.cls) ls.set(SAVE, d.run); else clearSave(); E.run = null; E.c = null; closeOv(); toast('저장 코드를 불러왔어요'); go('title'); };
         if (ls.get(SAVE)) confirmBox('지금 진행 중인 여정이 저장 코드의 내용으로 바뀝니다. 불러올까요?', apply); else apply();
       }
     };
@@ -467,6 +537,8 @@
     const r = E.run;
     scr.innerHTML = topBar() + `<div class="cb"><div class="foes" id="foes"></div><div class="me" id="me"><div class="pt">${ART.hero(r.cls)}</div><div class="info"><div class="hpw" id="meHp"></div><div class="sts" id="meSt"></div></div></div><div class="handz" id="handz"><div class="orb" id="orb"></div><div class="piles"><button class="pile" data-pile="draw"><i class="fa-solid fa-layer-group"></i><span id="pDraw"></span></button><button class="pile" data-pile="disc"><i class="fa-solid fa-trash-can"></i><span id="pDisc"></span></button><button class="pile" data-pile="exh" id="pExhB"><i class="fa-solid fa-fire"></i><span id="pExh"></span></button></div><button class="btn pri endt" id="endt">턴 종료</button><div class="hand" id="hand"></div><div class="cact" id="cact"><button class="btn pri sm" data-ca="use"><i class="fa-solid fa-play"></i>사용</button><button class="btn ghost sm" data-ca="info"><i class="fa-solid fa-magnifying-glass"></i>상세보기</button></div></div><svg class="aim" id="aim"></svg></div>`;
     bindTop(); bindCombat();
+    // 적 자리의 높이가 바뀌면(내 상태 줄이 늘어나는 등) 적 그림 크기를 다시 맞춥니다.
+    if (foeRO) foeRO.disconnect(); if (window.ResizeObserver) { foeRO = new ResizeObserver(queueFit); foeRO.observe($('#foes')); }
     updCombat();
   }
   function hpBar(ent) {
@@ -511,10 +583,10 @@
       if (!el) {
         if (e.dead) continue;
         el = document.createElement('div'); el.className = 'foe' + (e.elite ? ' elite' : '') + (e.boss ? ' boss' : ''); el.dataset.uid = e.uid;
-        el.innerHTML = `<div class="intent"></div><div class="sp">${ART.enemy(D.EN[e.id].art)}</div><div class="hpw"></div><div class="fname">${esc(e.name)}</div><div class="sts"></div>`;
+        el.innerHTML = `<div class="intent"></div><div class="sp">${ART.enemy(D.EN[e.id].art)}</div><div class="hpw"></div><div class="sts"></div><div class="fname">${esc(e.name)}</div>`;
         foes.appendChild(el);
       }
-      if (e.dead) { if (!el.classList.contains('dead')) { el.classList.add('dead'); setTimeout(() => el.remove(), 800); } continue; }
+      if (e.dead) { if (!el.classList.contains('dead')) { el.classList.add('dead'); setTimeout(() => { el.remove(); queueFit(); }, 800); } continue; }
       el.classList.toggle('frz', !!e.st.frozen);
       $('.intent', el).innerHTML = intentHTML(e);
       $('.hpw', el).innerHTML = hpBar(e);
@@ -527,7 +599,7 @@
     const orb = $('#orb'); orb.textContent = c.energy + '/' + E.maxEnergy(); orb.classList.toggle('zero', c.energy === 0);
     $('#pDraw').textContent = c.draw.length; $('#pDisc').textContent = c.discard.length; $('#pExh').textContent = c.exhaust.length; $('#pExhB').style.display = c.exhaust.length ? '' : 'none';
     const et = $('#endt'); et.disabled = S.busy || !!c.over;
-    renderHand(); updTop();
+    renderHand(); updTop(); queueFit();
   }
   const selCard = () => E.c && E.c.hand.find(k => k.uid === S.sel);
   function renderHand() {
@@ -562,14 +634,35 @@
       while (!fits() && fs > 7 && g++ < 12) { fs -= .5; nm.style.fontSize = fs + 'px'; }
     }
   }
-  // 손패가 커져 적 자리가 모자라면 적 그림을 줄입니다.
+  // 적 자리가 모자라면(손패가 두 줄이 되거나, 내 상태·적 상태 줄이 늘어나면) 적 그림만 줄입니다.
+  // 다음 행동·체력바·상태 아이콘·이름은 제 크기로 두어, 줄어들거나 내 체력바 뒤로 밀려 안 보이는 일이 없게 합니다.
+  // 적이 하나뿐인데 그림을 많이 줄여야 하면(보스전에서 손패가 두 줄일 때 등) 그림을 왼쪽, 정보를 오른쪽에 두는 가로 배치(.foes.side)로 바꿉니다.
+  // 그래도 넘칠 때에만 적 칸 전체를 조금 줄입니다.
   window.__fitFoes = () => fitFoes();
+  const SPMIN = .3, SIDE_AT = .62; let fitQ = 0, foeRO = null;
+  function queueFit() { if (fitQ) return; fitQ = requestAnimationFrame(() => { fitQ = 0; fitFoes(); }); }
   function fitFoes() {
-    const f = $('#foes'); if (!f) return; const kids = $$('.foe', f);
-    kids.forEach(k => { k.style.zoom = ''; });
-    const have = f.clientHeight;
-    let z = 1, need = f.scrollHeight;
-    for (let g = 0; g < 4 && need > have + 2 && z > .55; g++) { z = Math.max(.55, z * have / need); kids.forEach(k => { k.style.zoom = z.toFixed(3); }); need = f.scrollHeight; }
+    const f = $('#foes'); if (!f) return; const kids = $$('.foe:not(.dead)', f); if (!kids.length) return;
+    const cs = getComputedStyle(f), px = v => parseFloat(v) || 0;
+    const have = f.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom), W = f.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight);
+    if (have < 20) return;
+    const need = () => { let t = 1e9, b = -1e9; for (const k of kids) { t = Math.min(t, k.offsetTop); b = Math.max(b, k.offsetTop + k.offsetHeight); } return b - t; };
+    const set = (side, z, zm) => { f.classList.toggle('side', side); f.style.setProperty('--spz', z.toFixed(2)); for (const k of kids) k.style.zoom = zm > .995 ? '' : zm.toFixed(3); };
+    let side = false, z = 1, zm = 1; set(false, 1, 1); const n1 = need();
+    if (n1 > have + 1) {
+      set(false, .5, 1); const slope = (n1 - need()) / .5; // 그림 크기에 따라 높이가 줄어드는 정도
+      const zr = slope > 1 ? 1 - (n1 - have) / slope : 0;
+      if (kids.length === 1 && zr < SIDE_AT) {
+        side = true; f.style.setProperty('--sph', Math.max(48, Math.min(Math.floor(have), Math.round(W * .44))) + 'px');
+        set(true, 1, 1); const n2 = need(); if (n2 > have + 1) zm = Math.max(.5, have / n2);
+      } else {
+        z = Math.max(SPMIN, Math.min(1, Math.floor(zr * 100) / 100));
+        set(false, z, 1); let n2 = need();
+        if (n2 > have + 1 && z > SPMIN) { z = Math.max(SPMIN, z - .03); set(false, z, 1); n2 = need(); }
+        if (n2 > have + 1) zm = Math.max(.45, have / n2);
+      }
+    }
+    set(side, z, zm);
   }
   function layoutHand() {
     const hand = $('#hand'), hz = $('#handz'); if (!hand || !E.c) return;
@@ -844,7 +937,7 @@
       const b = e.target.closest('[data-r]'); if (!b) return; const k = b.dataset.r;
       if (k === 'gold') { r.gold += rw.gold; tk.gold = 1; sfx('coin'); }
       if (k === 'potion') { const i = r.potions.indexOf(null); if (i < 0) { toast('물약 칸이 가득 찼습니다. 하나를 버려 주세요.'); return; } r.potions[i] = rw.potion; tk.potion = 1; sfx('buff'); }
-      if (k === 'relic' || k === 'relic2') { E.addRelic(r, rw[k]); tk[k] = 1; sfx('relic'); toast(D.RELICS[rw[k]].name + ' 획득'); }
+      if (k === 'relic' || k === 'relic2') { E.addRelic(r, rw[k]); tk[k] = 1; sfx('relic'); if (!E.upLog.length) toast(D.RELICS[rw[k]].name + ' 획득'); }
       if (k === 'cards') return cardPick(rw.cards.map(x => ({ id: x.id, up: x.up })), '카드 1장을 고르세요', sel => { if (sel) { E.addToDeck(r, sel.id, sel.up); tk.cards = 1; sfx('get' + (D.CARDS[sel.id].tier || 1)); toast(D.CARDS[sel.id].name + ' 추가'); } save(); go('reward'); }, true);
       if (k === 'next') {
         const left = (!tk.gold && rw.gold) || (rw.relic && !tk.relic);
@@ -940,7 +1033,7 @@
         const g = E.ri(20, 45); r.gold += g; const msg = E.giveRelic(r); sfx('chest'); sfx('win');
         const p = relPos($('#chest')); burst(p.x, p.y, '#ffe27a', 60, 7);
         $('#chest').innerHTML = '<i class="fa-solid fa-box-open"></i>';
-        a.outerHTML = `<p>${esc(msg)}<br>금화 ${g}</p><button class="btn pri" data-a="go">계속</button>`; refreshTop(); bindTop(); save(); setUi({ scr: 'map' });
+        a.outerHTML = `<p>${esc(msg)}<br>금화 ${g}</p><button class="btn pri" data-a="go">계속</button>`; refreshTop(); bindTop(); save(); setUi({ scr: 'map' }); upNote();
       }
       if (a.dataset.a === 'go') go('map');
     };
@@ -1073,13 +1166,19 @@
     const score = E.score();
     if (win) { meta.wins++; meta.maxAsc[r.cls] = Math.max(meta.maxAsc[r.cls] || 0, Math.min(10, r.asc + 1)); }
     meta.best = Math.max(meta.best || 0, score); saveMeta(); clearSave();
+    // 한 층도 오르지 않고 끝낸 여정은 기록에 남기지 않습니다.
+    const res = r.stats.floors > 0 ? BOARD.record({ s: score, cls: r.cls, asc: r.asc, win: win ? 1 : 0, act: Math.min(r.act, 2), fl: r.floor }) : null;
     const mins = Math.round((Date.now() - r.stats.start) / 60000);
     E.c = null; S.scr = 'end'; closeOv();
-    scr.innerHTML = `<div class="scn"><div class="big" style="color:${win ? 'var(--gold2)' : '#ff6b6b'}"><i class="fa-solid ${win ? 'fa-sun' : 'fa-skull'}"></i></div><h2 class="serif" style="font-size:34px">${win ? '심연을 밝혔습니다' : '등불이 꺼졌습니다'}</h2><p>${win ? '심연의 바닥까지 빛이 닿았습니다. 당신의 이름이 전해질 것입니다.' : `${D.ACTS[Math.min(r.act, 2)].name}, ${r.floor}층에서 여정이 끝났습니다.`}</p>
+    scr.innerHTML = `<div class="scn end"><div class="big" style="color:${win ? 'var(--gold2)' : '#ff6b6b'}"><i class="fa-solid ${win ? 'fa-sun' : 'fa-skull'}"></i></div><h2 class="serif" style="font-size:34px">${win ? '심연을 밝혔습니다' : '등불이 꺼졌습니다'}</h2><p>${win ? '심연의 바닥까지 빛이 닿았습니다. 당신의 이름이 전해질 것입니다.' : `${D.ACTS[Math.min(r.act, 2)].name}, ${r.floor}층에서 여정이 끝났습니다.`}</p>
       <div class="stats"><div><b>${score}</b><span>점수</span></div><div><b>${r.stats.floors}</b><span>오른 층</span></div><div><b>${r.stats.kills}</b><span>처치한 적</span></div><div><b>${r.stats.elites} / ${r.stats.bosses}</b><span>정예 / 보스</span></div><div><b>${r.deck.length}</b><span>덱 크기</span></div><div><b>${mins}분</b><span>플레이 시간</span></div></div>
-      ${win && r.asc < 10 ? `<p style="color:var(--gold2)">심연 단계 ${r.asc + 1}이(가) 열렸습니다!</p>` : ''}<button class="btn pri" data-a="t">타이틀로</button></div>`;
+      ${win && r.asc < 10 ? `<p style="color:var(--gold2)">심연 단계 ${r.asc + 1}이(가) 열렸습니다!</p>` : ''}${res ? `<p class="lbnote"><i class="fa-solid fa-ranking-star"></i> <b>${esc(res.rec.n)}</b> · 이 브라우저 ${res.place}위${res.place === 1 && res.list.length > 1 ? ' · 새 최고 기록!' : ''}<span id="lbon"></span></p>` : ''}<div class="row"><button class="btn ghost" data-a="lb"><i class="fa-solid fa-ranking-star"></i>기록 보드</button><button class="btn pri" data-a="t">타이틀로</button></div></div>`;
     sfx(win ? 'win' : 'lose');
-    scr.onclick = e => { if (e.target.closest('[data-a]')) { E.run = null; go('title'); } };
+    scr.onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; sfx('click'); if (a.dataset.a === 'lb') return boardMenu(null, res && res.rec); E.run = null; go('title'); };
+    if (res && BOARD.online) {
+      const note = t => { const el = $('#lbon'); if (el && S.scr === 'end') el.textContent = t; };
+      BOARD.sync().then(top => { const i = top.findIndex(x => x.id === res.rec.id); note(i >= 0 ? ` · 모두 중 ${i + 1}위` : ''); }, () => note(' · 기록판 연결이 안 돼 다음에 다시 올려요'));
+    }
   }
 
   /* ───────── 시작 ───────── */
@@ -1093,7 +1192,7 @@
   if (hot && hot.snapshot) hot.snapshot(() => ({ save: hotSave, meta: JSON.stringify(meta) }));
   if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data || {});
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
-  window.__S = S; window.__go = go; window.__startFight = startFight; window.__upd = () => updCombat(); window.__play = (k, t) => playCard(k, t); window.__cardInfo = k => cardInfo(k); window.__cardPick = l => cardPick(l, "등급 확인", () => {}, true);
+  window.__S = S; window.__go = go; window.__startFight = startFight; window.__upd = () => updCombat(); window.__play = (k, t) => playCard(k, t); window.__endRun = () => endRun(); window.__board = () => boardMenu(); window.__cardInfo = k => cardInfo(k); window.__cardPick = l => cardPick(l, "등급 확인", () => {}, true);
   // 점검용: 주소 끝에 #sel-check 를 붙여 열면 등급별 카드 1장씩으로 선택 표시를 확인합니다 (저장·진행에 영향 없음).
   if (location.hash === '#sel-check') setTimeout(() => cardPick([1, 2, 3, 4, 5].map(t => ({ id: Object.values(D.CARDS).find(d => d.cls === 'w' && d.tier === t && d.rar !== 'basic').id, up: 0 })), '선택 표시 확인', () => {}, true), 900);
 })();

@@ -5,6 +5,8 @@
 var STORE = (function () {
   const mem = {};
   let mode = 'mem', failed = false;
+  // 점검용 장면(#dbg-…)으로 열면 저장 칸 이름을 따로 써서 실제 진행·기록을 건드리지 않습니다.
+  const SUF = /^#dbg-/.test(typeof location !== 'undefined' ? location.hash : '') ? '::dbg' : '';
   try {
     const t = '__al_probe', ls = window.localStorage;
     ls.setItem(t, '1');
@@ -12,14 +14,16 @@ var STORE = (function () {
     ls.removeItem(t);
   } catch (e) { mode = 'mem'; }
   function get(k) {
+    k += SUF;
     if (mode === 'local') { try { const v = window.localStorage.getItem(k); if (v != null) return v; } catch (e) { } }
     return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null;
   }
   function set(k, v) {
+    k += SUF;
     mem[k] = String(v);
     if (mode === 'local') { try { window.localStorage.setItem(k, String(v)); failed = false; } catch (e) { failed = true; } }
   }
-  function del(k) { delete mem[k]; if (mode === 'local') { try { window.localStorage.removeItem(k); } catch (e) { } } }
+  function del(k) { k += SUF; delete mem[k]; if (mode === 'local') { try { window.localStorage.removeItem(k); } catch (e) { } } }
   const getJ = k => { try { return JSON.parse(get(k)); } catch (e) { return null; } };
   const setJ = (k, v) => set(k, JSON.stringify(v));
   // 저장 코드: AL1. + base64(UTF-8 JSON)
@@ -29,5 +33,5 @@ var STORE = (function () {
     if (!code.startsWith('AL1.')) return null;
     try { return JSON.parse(decodeURIComponent(escape(atob(code.slice(4))))); } catch (e) { return null; }
   }
-  return { get, set, del, getJ, setJ, encode, decode, get mode() { return mode; }, get ok() { return mode === 'local' && !failed; } };
+  return { get, set, del, getJ, setJ, encode, decode, get mode() { return mode; }, get ok() { return mode === 'local' && !failed; }, get dbg() { return !!SUF; } };
 })();

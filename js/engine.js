@@ -19,7 +19,7 @@ var E = (function () {
 
   /* ───── 런 ───── */
   E.newRun = (cls, asc, seed) => {
-    const cd = Dd.CLASSES[cls];
+    const cd = Dd.CLASSES[cls]; if (E.upLog) E.upLog.length = 0;
     const r = E.run = {
       v: 1, cls, asc: asc || 0, hp: cd.hp, maxHp: cd.hp, gold: 99, deck: [], relics: [], potions: [null, null, null],
       act: 0, map: null, pos: null, floor: 0, removeCost: 75, rs: { seed: (seed || (Date.now() ^ 0x5bd1e995)) | 0 },
@@ -33,7 +33,7 @@ var E = (function () {
     return r;
   };
   E.addToDeck = (r, id, up) => { r.deck.push({ uid: uid(), id, up: up ? 1 : 0 }); emit('deck'); };
-  E.addRelic = (r, id) => { if (r.relics.includes(id)) return; r.relics.push(id); const d = Dd.RELICS[id]; if (d.pickup) d.pickup(r); emit('relic', { id }); };
+  E.addRelic = (r, id) => { if (r.relics.includes(id)) return; r.relics.push(id); const d = Dd.RELICS[id]; if (d.pickup) { upSrc = d.name; try { d.pickup(r); } finally { upSrc = null; } } emit('relic', { id }); };
   E.has = id => E.run && E.run.relics.includes(id);
   E.hurtRun = (r, n) => { r.hp = Math.max(1, r.hp - n); };
   E.relicPool = (rar) => Object.values(Dd.RELICS).filter(x => x.rar !== 'start' && x.rar !== 'boss' && (!rar || x.rar === rar) && (!x.cls || x.cls === E.run.cls) && !E.run.relics.includes(x.id));
@@ -45,9 +45,13 @@ var E = (function () {
   E.giveRelic = r => { const id = E.randomRelicId(); if (!id) { r.gold += 50; return '금화 50을 얻었습니다.'; } E.addRelic(r, id); return `유물 '${Dd.RELICS[id].name}'을(를) 얻었습니다.`; };
   E.randomPotionId = () => E.rand(Object.keys(Dd.POTIONS));
   E.givePotion = r => { const i = r.potions.indexOf(null); if (i < 0) return '물약 칸이 가득 찼습니다.'; const id = E.randomPotionId(); r.potions[i] = id; emit('potion'); return `'${Dd.POTIONS[id].n}'을(를) 얻었습니다.`; };
+  // 무작위 강화. 무엇이 강화됐는지 E.upLog에 남겨 화면이 알려 줄 수 있게 합니다 (src: 유물 이름 또는 null, want: 강화하려던 장수, ids: 강화된 카드).
+  E.upLog = []; let upSrc = null;
   E.upgradeRandom = (r, type, n) => {
     const c = E.shuffle(r.deck.filter(k => !k.up && E.canUpgrade(k) && (!type || Dd.CARDS[k.id].type === type)));
-    let m = 0; for (const k of c.slice(0, n)) { k.up = 1; m++; } return m;
+    const got = c.slice(0, n); for (const k of got) k.up = 1;
+    E.upLog.push({ src: upSrc, type: type || null, want: n, ids: got.map(k => k.id) });
+    return got.length;
   };
   E.canUpgrade = k => { const d = Dd.CARDS[k.id]; return !k.up && d.type !== 'curse' && d.type !== 'status'; };
   E.gainGold = n => { E.run.gold += n; emit('gold', { n }); };
