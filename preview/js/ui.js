@@ -969,7 +969,7 @@
     if (mode === 'dup' || mode === 'transform') list = list.filter(k => D.CARDS[k.id].type !== 'curse' || mode === 'transform');
     if (!list.length) { toast('고를 수 있는 카드가 없습니다'); cb(null); return; }
     list.sort((a, b) => (D.CARDS[a.id].type > D.CARDS[b.id].type ? 1 : -1));
-    const m = modal(`<h2 class="serif">${T[mode]}을 고르세요</h2><div class="cgrid wide">${list.map((k, i) => cardHTML(k, { i })).join('')}</div><div id="prev" class="row"></div><div class="row">${cancelable ? '<button class="btn ghost" data-a="x">취소</button>' : ''}<button class="btn pri" data-a="ok" disabled>확인</button></div>`);
+    const m = modal(`<h2 class="serif">${T[mode]}를 고르세요</h2><div class="cgrid wide">${list.map((k, i) => cardHTML(k, { i })).join('')}</div><div id="prev" class="row"></div><div class="row">${cancelable ? '<button class="btn ghost" data-a="x">취소</button>' : ''}<button class="btn pri" data-a="ok" disabled>확인</button></div>`);
     let sel = -1;
     m.onclick = e => {
       const c = e.target.closest('.cgrid .card'); if (c) { sel = +c.dataset.i; markPick(m, c); $('[data-a=ok]', m).disabled = false; if (mode === 'upgrade') $('#prev').innerHTML = `<span class="hint" style="align-self:center">강화 후 →</span>` + cardHTML({ id: list[sel].id, up: 1 }); sfx('click'); return; }
@@ -1046,7 +1046,7 @@
     for (const id in p1) for (let i = 0; i < p1[id] - (p0[id] || 0); i++) if (D.POTIONS[id]) ch.push({ k: 'good', i: 'fa-flask', t: D.POTIONS[id].n });
     for (const id in p0) for (let i = 0; i < p0[id] - (p1[id] || 0); i++) if (D.POTIONS[id]) ch.push({ k: 'bad', i: 'fa-flask', t: D.POTIONS[id].n + ' 사용' });
     const before = new Map(a.deck), now = new Map(r.deck.map(k => [k.uid, k.id]));
-    for (const [u, id] of now) { const d = D.CARDS[id]; if (!d) continue; if (!before.has(u)) ch.push(d.type === 'curse' ? { k: 'bad', i: 'fa-skull', t: '저주 ' + d.name, card: id } : { k: 'good', i: 'fa-clone', t: d.name, card: id }); else if (before.get(u) !== id && D.CARDS[before.get(u)]) ch.push({ k: 'good', i: 'fa-shuffle', t: `${D.CARDS[before.get(u)].name} → ${d.name}`, card: id }); }
+    for (const [u, id] of now) { const d = D.CARDS[id]; if (!d) continue; if (!before.has(u)) ch.push(d.type === 'curse' ? { k: 'bad', i: 'fa-skull', t: '저주 ' + d.name, card: id } : { k: 'good', i: 'fa-clone', t: '카드 ' + d.name, card: id }); else if (before.get(u) !== id && D.CARDS[before.get(u)]) ch.push({ k: 'good', i: 'fa-shuffle', t: `${D.CARDS[before.get(u)].name} → ${d.name}`, card: id }); }
     for (const [u, id] of before) if (!now.has(u) && D.CARDS[id]) ch.push({ k: D.CARDS[id].type === 'curse' ? 'good' : 'gone', i: 'fa-trash-can', t: D.CARDS[id].name + ' 제거' });
     return ch.slice(0, 8);
   }
