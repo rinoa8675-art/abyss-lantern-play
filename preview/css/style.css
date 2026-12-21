@@ -253,7 +253,8 @@ background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,.2));box-shadow:ins
 .opts{display:flex;flex-direction:column;gap:10px;width:min(360px,100%)}
 .opts .btn{justify-content:flex-start;text-align:left;line-height:1.3;padding:10px 16px;min-height:56px}
 /* 사건(미지 칸): 그림 + 글 + 선택지. 내용이 길면 위에서부터 스크롤 */
-.scn.ev{justify-content:flex-start;padding:10px 14px 18px;gap:0}
+.scn.ev{justify-content:flex-start;padding:10px 14px 18px;gap:0;scrollbar-width:none}
+.scn.ev::-webkit-scrollbar{display:none}
 .evw{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;animation:evin .28s ease-out}
 @keyframes evin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .evp{width:min(330px,100%);border-radius:14px;overflow:hidden;border:1.5px solid #8a6a3a;box-shadow:0 6px 18px rgba(0,0,0,.6),0 0 22px rgba(255,181,71,.14);line-height:0;flex:none}

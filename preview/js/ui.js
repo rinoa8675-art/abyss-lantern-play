@@ -105,7 +105,7 @@
 
   /* ───────── 공통 ───────── */
   function toast(t) { const d = document.createElement('div'); d.className = 'tst'; d.textContent = t; $('#toast').appendChild(d); setTimeout(() => d.remove(), 2000); }
-  function setBg(act) { bgEl.innerHTML = ART.scene(act); emberCol = (D.ACTS[act] || D.ACTS[0]).ember; }
+  function setBg(act) { S.bgAct = act; bgEl.innerHTML = ART.scene(act); emberCol = (D.ACTS[act] || D.ACTS[0]).ember; }
   function relPos(el) { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height / 2, w: r.width, h: r.height, top: r.top - a.top }; }
   function floatNum(el, text, cls, dy) { if (!el) return; const p = relPos(el); const d = document.createElement('div'); d.className = 'dmgn ' + (cls || ''); d.textContent = text; d.style.left = (p.x + (Math.random() - .5) * 30) + 'px'; d.style.top = (p.y - p.h * .15 + (dy || 0)) + 'px'; app.appendChild(d); setTimeout(() => d.remove(), 1000); }
   function shake(lv) { lv = lv || 1; scr.classList.toggle('shk', false); scr.classList.toggle('shk2', false); scr.classList.toggle('shk3', false); void scr.offsetWidth; scr.classList.add(lv >= 3 ? 'shk3' : lv === 2 ? 'shk2' : 'shk'); }
@@ -1070,6 +1070,7 @@
     if (id === '__fight') { return startFight(E.encounter('battle'), 'battle'); }
     if (id === '__treasure') return go('treasure');
     const ev = D.EVENTS.find(e => e.id === id); if (!ev) return go('map');
+    if (S.bgAct !== r.act) { setBg(r.act); }
     if (typeof res === 'string') res = { m: res }; // 예전 저장
     const pg = !res && step && ev.s && ev.s[step] ? ev.s[step] : ev; if (pg === ev) step = null;
     setUi({ scr: 'event', ev: id, res: res || null, step: step || null });
@@ -1078,7 +1079,7 @@
     if (res) {
       const chips = (res.ch || []).map(c => `<span class="ech ${c.k}"${c.rel ? ` data-rel="${c.rel}"` : ''}${c.card ? ` data-card="${c.card}"` : ''}><i class="fa-solid ${c.i}"></i>${esc(c.t)}</span>`).join('');
       const ids = (res.ch || []).filter(c => c.card).map(c => c.card); const rels = (res.ch || []).filter(c => c.rel).map(c => D.RELICS[c.rel]).filter(Boolean);
-      body = `<p class="evr">${esc(res.m || '당신은 다시 길을 나섭니다.')}</p>${chips ? `<div class="echs">${chips}</div>` : ''}${rels.map(d => `<div class="evrel"><i class="fa-solid ${d.i}"></i><div><b>${esc(d.name)}</b><small>${tyMark(d.d)}</small></div></div>`).join('')}${ids.length ? explain('', { ids }) : ''}<button class="btn pri" data-o="${res.fight ? 'fight' : 'go'}">${res.fight ? '<i class="fa-solid fa-skull"></i>맞서 싸운다' : '계속'}</button>`;
+      body = `<p class="evr">${esc(res.m || '당신은 다시 길을 나섭니다.')}</p>${chips ? `<div class="echs">${chips}</div>` : ''}${rels.map(d => `<div class="evrel"><i class="fa-solid ${d.i}"></i><div><b>${esc(d.name)}</b><small>${tyMark(d.d)}</small></div></div>`).join('')}<button class="btn pri" data-o="${res.fight ? 'fight' : 'go'}">${res.fight ? '<i class="fa-solid fa-skull"></i>맞서 싸운다' : '계속'}</button>${ids.length ? explain('', { ids }) : ''}`;
     } else {
       body = `<p class="evd">${esc(pg.d)}</p><div class="opts">${opts.map((o, i) => evOptHTML(o, i, r)).join('')}</div>${explain(opts.map(o => o.t + ' ' + (o.h || '')).join(' '), { ids: idsIn(opts) })}`;
     }
