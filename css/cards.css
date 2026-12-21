@@ -222,15 +222,15 @@ background:linear-gradient(115deg,transparent 35%,rgba(200,230,255,.28) 48%,tran
 .foe .sp{width:calc(100% * var(--spz,1))}
 .foe .sts{margin-top:3px}
 .foe .sts:empty{display:none}
-/* 가로 배치: 적이 하나이고 세로 자리가 모자랄 때 그림은 왼쪽, 이름·다음 행동·체력바·상태는 오른쪽 */
-.foes.side .foe{display:grid;grid-template-columns:var(--sph,96px) minmax(0,1fr);grid-template-rows:1fr auto auto auto auto 1fr;grid-template-areas:"sp ." "sp nm" "sp it" "sp hp" "sp st" "sp .";justify-items:start;column-gap:14px;row-gap:4px;width:100%;max-width:none;padding:0 8px 0 4px}
+/* 가로 배치: 적이 하나이고 세로 자리가 모자랄 때 그림은 왼쪽, 오른쪽에 이름·다음 행동(한 줄) / 체력바 / 상태 */
+.foes.side .foe{display:grid;grid-template-columns:var(--sph,96px) minmax(0,1fr) auto;grid-template-rows:1fr auto auto auto 1fr;grid-template-areas:"sp . ." "sp nm it" "sp hp hp" "sp st st" "sp . .";align-items:center;justify-items:start;column-gap:12px;row-gap:4px;width:100%;max-width:none;padding:0 8px 0 4px}
 .foes.side .foe .sp{grid-area:sp;width:var(--sph,96px)}
-.foes.side .foe .fname{grid-area:nm;margin:0}
-.foes.side .foe .intent{grid-area:it;margin:0;animation:none}
-.foes.side .foe .hpw{grid-area:hp;width:100%;margin-top:3px}
+.foes.side .foe .fname{grid-area:nm;margin:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foes.side .foe .intent{grid-area:it;margin:0;animation:none;justify-self:end}
+.foes.side .foe .hpw{grid-area:hp;width:100%}
 .foes.side .foe .hpw .bar{width:100%}
 .foes.side .foe .hpw .blk{left:auto;right:-2px;transform:translate(45%,-50%)}
-.foes.side .foe .sts{grid-area:st;justify-content:flex-start;max-width:100%}
+.foes.side .foe .sts{grid-area:st;justify-content:flex-start;max-width:100%;margin-top:0}
 
 /* 제목 화면: 작은 단추 두 줄, 이름 */
 .mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
