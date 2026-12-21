@@ -350,7 +350,7 @@
       <div class="asc"><button data-a="am" aria-label="단계 낮추기"><i class="fa-solid fa-minus"></i></button><span>심연 단계 <b style="color:var(--gold2);font-size:18px">${S.asc}</b> / ${mx}</span><button data-a="ap" aria-label="단계 높이기"><i class="fa-solid fa-plus"></i></button></div>
       <div class="hint">${ascDesc(S.asc)}</div>
       <div class="row"><button class="btn ghost" data-a="back">뒤로</button><button class="btn pri" data-a="go"><i class="fa-solid fa-person-walking-arrow-right"></i>출발</button></div>
-      <p style="color:var(--dim);font-size:12.5px"><b>만든 것과 출처</b> 카드 그림은 game-icons.net(Lorc, Delapouite 외, CC BY 3.0) 아이콘을 바탕으로 했습니다. 단추 아이콘은 Font Awesome Free입니다. 적·배경 그림과 모든 소리·음악은 이 게임에서 직접 만들었습니다.</p></div>`;
+      <p style="color:var(--dim);font-size:12.5px"><b>만든 것과 출처</b> 카드·사건 그림은 game-icons.net(Lorc, Delapouite 외, CC BY 3.0) 아이콘을 바탕으로 했습니다. 단추 아이콘은 Font Awesome Free입니다. 적·배경 그림과 모든 소리·음악은 이 게임에서 직접 만들었습니다.</p></div>`;
     scr.onclick = e => {
       const c = e.target.closest('[data-c]'); if (c) { S.cls = c.dataset.c; sfx('click'); return go('pick'); }
       const a = e.target.closest('[data-a]'); if (!a) return; sfx('click');
