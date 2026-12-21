@@ -6,7 +6,7 @@
 - 다른 기기로 옮기려면 게임의 '저장 관리'에서 저장 코드를 복사해 붙여 넣으세요.
 
 ## 출처와 라이선스
-- 카드 그림: [game-icons.net](https://game-icons.net) 아이콘 (Lorc, Delapouite 외 제작자), CC BY 3.0. 색과 빛을 입혀 사용했습니다.
+- 카드·사건 그림: [game-icons.net](https://game-icons.net) 아이콘 (Lorc, Delapouite 외 제작자), CC BY 3.0. 색과 빛을 입혀 사용했습니다.
 - 아이콘(화면 단추 등): Font Awesome Free 6.5.1 (아이콘 CC BY 4.0, 글꼴 SIL OFL 1.1).
 - 적·주인공·배경 그림: 직접 그린 SVG입니다.
 - 소리: 외부 음원 파일 없이 Web Audio로 실시간 합성합니다.

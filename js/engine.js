@@ -132,7 +132,7 @@ var E = (function () {
     const boss = ensure(R, 3); boss.t = 'boss';
     for (const k in nodes) { const n = nodes[k]; if (n.y === R - 1) { n.next = [3]; } }
     // 유형 배정
-    const W = { battle: 45, event: 19, elite: 13, rest: 10, shop: 6, ring: 11 };
+    const W = { battle: 36, event: 36, elite: 12, rest: 10, shop: 6, ring: 10 }; // v2.7: 미지(?) 칸을 두 배쯤으로
     const roll = (y) => {
       let tot = 0; const ws = {}; for (const t in W) { let w = W[t]; if (y < 4 && (t === 'elite' || t === 'rest')) w = 0; if (y === R - 2 && t === 'rest') w = 0; ws[t] = w; tot += w; }
       let x = E.rng() * tot; for (const t in ws) { x -= ws[t]; if (x <= 0) return t; } return 'battle';
@@ -151,10 +151,45 @@ var E = (function () {
     }
     if (!order.some(n => n.t === 'shop' && n.y > 1 && n.y < R - 1)) { const c = order.filter(n => n.t === 'battle' && n.y > 2 && n.y < R - 1); const s = E.rand(c); if (s) s.t = 'shop'; }
     if (!order.some(n => n.t === 'ring')) { const c = order.filter(n => n.t === 'battle' && n.y > 1 && n.y < 6); const s = E.rand(c); if (s) s.t = 'ring'; }
+    // 어느 길로 가도 미지(?) 칸을 적어도 두 번은 만나도록: 미지 칸이 모자란 길의 전투 칸 하나를 미지로 바꿈 (첫 층 제외)
+    {
+      const nodeAt = (y, x) => nodes[key(y, x)];
+      for (let pass = 0; pass < 40; pass++) {
+        // best[k] = 그 칸에서 보스까지 가는 길 중 미지 칸이 가장 적은 길의 미지 수, via[k] = 그 길의 다음 칸
+        const best = {}, via = {};
+        for (const n of order.slice().sort((a, b) => b.y - a.y)) {
+          if (n.t === 'boss') { best[key(n.y, n.x)] = 0; continue; }
+          let b = Infinity, v = null;
+          for (const nx of n.next) { const c = nodeAt(n.y + 1, nx); if (!c) continue; const cb = best[key(c.y, c.x)]; if (cb < b) { b = cb; v = c; } }
+          if (b === Infinity) b = 0;
+          best[key(n.y, n.x)] = b + (n.t === 'event' ? 1 : 0); via[key(n.y, n.x)] = v;
+        }
+        const st = order.filter(n => n.y === 0).sort((a, b) => best[key(a.y, a.x)] - best[key(b.y, b.x)])[0];
+        if (!st || best[key(st.y, st.x)] >= 2) break;
+        const path = []; for (let c = st; c && c.t !== 'boss'; c = via[key(c.y, c.x)]) path.push(c);
+        const cand = path.filter(n => n.t === 'battle' && n.y > 0); const pick = E.rand(cand); if (!pick) break;
+        pick.t = 'event';
+      }
+    }
     const act = Dd.ACTS[r.act];
     r.map = { nodes, boss: E.rand(act.boss), done: [] };
     r.pos = null;
     r.fights = 0;
+  };
+  /* ───── 미지(?) 칸의 사건 고르기 ───── */
+  E.eventOk = (e, r) => (!e.act || e.act === r.act + 1) && (!e.cls || e.cls === r.cls) && (!e.when || e.when(r));
+  E.eventPool = () => { const r = E.run; r.seenEvents = r.seenEvents || []; return Dd.EVENTS.filter(e => !r.seenEvents.includes(e.id) && E.eventOk(e, r)); };
+  // 가끔은 사건 대신 전투('__fight')나 보물('__treasure'). 한 번 본 사건은 다 돌 때까지 다시 나오지 않음. w가 큰 사건(이어지는 이야기의 뒷편 등)은 더 잘 나옴.
+  E.pickEvent = () => {
+    const r = E.run; const x = E.rng();
+    if (x < .07) return '__fight'; if (x < .11) return '__treasure';
+    let pool = E.eventPool();
+    if (!pool.length) { r.seenEvents = []; pool = E.eventPool(); }
+    if (!pool.length) return '__treasure';
+    let tot = 0; for (const e of pool) tot += e.w || 1;
+    let y = E.rng() * tot, ev = pool[pool.length - 1];
+    for (const e of pool) { y -= e.w || 1; if (y <= 0) { ev = e; break; } }
+    r.seenEvents.push(ev.id); return ev.id;
   };
   E.reachable = () => {
     const r = E.run, m = r.map; if (!r.pos) return Object.values(m.nodes).filter(n => n.y === 0);

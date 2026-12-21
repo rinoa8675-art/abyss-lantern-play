@@ -56,6 +56,22 @@
       }
       window.__go('title'); window.__board();
     },
+    // 사건(미지 칸): #dbg-event:아이디[,직업][,막][,poor]  예) #dbg-event:well  #dbg-event:chainchest,s  #dbg-event:starwhale,w,3
+    // 금화 300·물약 1개·저주 1장을 쥔 채로 시작해 모든 선택지를 눌러 볼 수 있습니다. poor 를 붙이면 빈손(잠긴 선택지 확인).
+    event() {
+      const a = arg.split(','), ev = D.EVENTS.find(e => e.id === a[0]) || D.EVENTS[0];
+      const r = run(a[1] || ev.cls); r.act = Math.max(0, Math.min(2, (parseInt(a[2], 10) || ev.act || 1) - 1)); r.floor = 5 + r.act * 13; relics(r, 4);
+      if (a.includes('poor')) { r.gold = 0; r.hp = 30; } else { r.gold = 300; r.hp = r.maxHp - 25; r.potions[0] = Object.keys(D.POTIONS)[0]; r.deck.push({ uid: 'dbgcurse', id: 'x_doubt', up: 0 }); }
+      r.ef = { hand: 'gold', cat: 'friend', map: 1 };
+      window.__go('event', ev.id);
+    },
+    // 지도: 새 여정의 지도 화면 (:2 :3 은 2막·3막)
+    map() { const r = run(); const a = Math.max(0, Math.min(2, (parseInt(arg, 10) || 1) - 1)); if (a) { r.act = a; E.genMap(r); } window.__go('map'); },
+    // 사건 그림 모아 보기 (:1 :2 :3 은 뒷배경의 막)
+    evgal() {
+      const act = Math.max(0, Math.min(2, (parseInt(arg, 10) || 1) - 1));
+      document.getElementById('screen').innerHTML = `<div style="overflow:auto;height:100%;padding:8px;display:grid;grid-template-columns:repeat(2,1fr);gap:6px;align-content:start">${D.EVENTS.map(e => `<div style="font-size:11px;text-align:center;color:#d7cfc2"><div class="evp" style="width:100%">${ART.eventIll(e, e.act ? e.act - 1 : act)}</div>${e.t}</div>`).join('')}</div>`;
+    },
   };
   if (SC[what]) setTimeout(() => { try { SC[what](); } catch (e) { console.error(e); document.title = 'dbg error: ' + e.message; } }, 700);
 })();

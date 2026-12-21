@@ -7,7 +7,7 @@
   document.body.insertAdjacentHTML('afterbegin', ART.defs());
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const VER = 'v2.6.1';
+  const VER = 'v2.7.0';
   const S = { scr: 'title', sel: null, busy: false, cls: 'w', asc: 0, sound: true, potSel: null };
   const SAVE = 'abyss-lantern-run-v1', META = 'abyss-lantern-meta-v1';
   const ls = { get: k => STORE.getJ(k), set: (k, v) => STORE.setJ(k, v), del: k => STORE.del(k) };
@@ -37,7 +37,7 @@
   const tierTag = def => { const t = def && def.tier; if (!t) return def ? `<span class="tier tx">${({ token: '토큰', curse: '저주', status: '상태이상' })[def.rar] || ''}</span>` : ''; return `<span class="tier t${t}"><i></i>${TIER_N[t]}</span>`; };
   const NODE_I = { battle: 'fa-skull', elite: 'fa-dragon', rest: 'fa-campground', shop: 'fa-store', treasure: 'fa-box-open', event: 'fa-question', ring: 'fa-ring', boss: 'fa-skull-crossbones' };
   const NODE_N = { battle: '전투', elite: '정예', rest: '휴식처', shop: '상인', treasure: '보물', event: '미지', ring: '고리 탐험', boss: '보스' };
-  const NODE_D = { battle: '일반 적과 싸움', elite: '강한 적, 유물 보상', rest: '회복 또는 카드 강화', shop: '카드·유물·물약 구매', treasure: '유물 상자', event: '무작위 사건', ring: '칸을 뒤집는 탐험', boss: '막의 마지막 적' };
+  const NODE_D = { battle: '일반 적과 싸움', elite: '강한 적, 유물 보상', rest: '회복 또는 카드 강화', shop: '카드·유물·물약 구매', treasure: '유물 상자', event: '선택지를 고르는 사건', ring: '칸을 뒤집는 탐험', boss: '막의 마지막 적' };
   const LEG_KEY = 'abyss-lantern-legend';
   const legendHTML = () => { let open = true; open = STORE.get(LEG_KEY) !== '0'; return `<div class="legbox ${open ? 'open' : ''}" id="legbox"><button class="legbtn" data-leg="1" aria-label="지도 범례"><i class="fa-solid fa-circle-info"></i><span>범례</span><i class="fa-solid fa-chevron-down legcv"></i></button><div class="legp">${Object.keys(NODE_N).map(t => `<div class="legi"><span class="node ${t} lg"><i class="fa-solid ${NODE_I[t]}"></i></span><div><b>${NODE_N[t]}</b><small>${NODE_D[t]}</small></div></div>`).join('')}</div></div>`; };
 
@@ -105,7 +105,7 @@
 
   /* ───────── 공통 ───────── */
   function toast(t) { const d = document.createElement('div'); d.className = 'tst'; d.textContent = t; $('#toast').appendChild(d); setTimeout(() => d.remove(), 2000); }
-  function setBg(act) { bgEl.innerHTML = ART.scene(act); emberCol = (D.ACTS[act] || D.ACTS[0]).ember; }
+  function setBg(act) { S.bgAct = act; bgEl.innerHTML = ART.scene(act); emberCol = (D.ACTS[act] || D.ACTS[0]).ember; }
   function relPos(el) { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height / 2, w: r.width, h: r.height, top: r.top - a.top }; }
   function floatNum(el, text, cls, dy) { if (!el) return; const p = relPos(el); const d = document.createElement('div'); d.className = 'dmgn ' + (cls || ''); d.textContent = text; d.style.left = (p.x + (Math.random() - .5) * 30) + 'px'; d.style.top = (p.y - p.h * .15 + (dy || 0)) + 'px'; app.appendChild(d); setTimeout(() => d.remove(), 1000); }
   function shake(lv) { lv = lv || 1; scr.classList.toggle('shk', false); scr.classList.toggle('shk2', false); scr.classList.toggle('shk3', false); void scr.offsetWidth; scr.classList.add(lv >= 3 ? 'shk3' : lv === 2 ? 'shk2' : 'shk'); }
@@ -333,6 +333,7 @@
     const m = modal(`<h2 class="serif">플레이 방법</h2><div class="panel" style="font-size:14.5px;line-height:1.6;max-height:64vh;overflow:auto">
       <p><b style="color:var(--gold2)">목표</b> 세 개의 막을 내려가 마지막 보스를 쓰러뜨리세요. 한 판은 보통 45~70분입니다.</p>
       <p><b style="color:var(--gold2)">지도</b> 아래에서 위로, 선으로 이어진 칸을 골라 나아갑니다. 전투, 정예, 휴식처, 상인, 보물, 미지(이벤트), 고리 탐험이 있습니다.</p>
+      <p><b style="color:var(--gold2)">미지(?) 칸</b> 들어가면 사건이 벌어지고, 선택지 중 하나를 고릅니다. 선택지 아래에 얻는 것(초록)과 잃는 것(붉은색), 확률이 적혀 있습니다. 직업에 따라 보이는 선택지가 있고, 고른 것에 따라 장면이 이어지거나 전투가 벌어지기도 합니다. 한 번 겪은 사건은 그 여정에서 다시 나오지 않습니다.</p>
       <p><b style="color:var(--gold2)">전투</b> 매 턴 에너지 3과 카드 5장. 카드를 위로 끌어 올리거나, 눌러서 고른 뒤 적을 누르면 사용합니다. 적 머리 위의 표시는 다음 행동입니다. 방어도는 내 턴이 시작되면 사라집니다.</p>
       <p><b style="color:var(--gold2)">카드 유형</b> 이름 띠 색과 카드의 표시로 구분합니다. <span class="tw atk">${tyIcon('atk')} 공격 카드</span>는 붉은 띠, <span class="tw skl">${tyIcon('skl')} 스킬 카드</span>는 청록 띠(방어 카드 포함), <span class="tw pow">${tyIcon('pow')} 파워 카드</span>는 자주 띠이며 한 번 내면 전투 내내 이어집니다. 카드 바깥 테두리 색은 등급(일반·매직·레어·유니크·신화)입니다.</p>
       <p><b style="color:var(--gold2)">고리 탐험</b> 고리 모양 통로에서 눈앞의 두 칸 중 하나를 고릅니다. 고를 때마다 등불 기름이 줄고, 기름이 떨어지면 한 걸음마다 체력을 잃습니다. 세 걸음 뒤 출구가 나타납니다. 괴물은 몰래 지나갈 수도 있습니다.</p>
@@ -378,7 +379,7 @@
     if (u.scr === 'reward' && run.rw) return go('reward');
     if (u.scr === 'shop' && run.shop) return go('shop');
     if (u.scr === 'ring' && run.ring) return go('ring');
-    if (u.scr === 'event' && u.ev) return go('event', u.ev, u.res);
+    if (u.scr === 'event' && u.ev) return go('event', u.ev, u.res, u.step);
     if (u.scr === 'rest') return go('rest');
     if (u.scr === 'bossrelic') return go('bossrelic');
     if (u.scr === 'treasure') return go('treasure');
@@ -419,15 +420,7 @@
     if (t === 'ring') { E.newRing(); return go('ring'); }
     if (t === 'event') return go('event', pickEvent());
   }
-  function pickEvent() {
-    const r = E.run;
-    let pool = D.EVENTS.filter(e => !r.seenEvents.includes(e.id) && (!e.act || e.act === r.act + 1));
-    if (!pool.length) { r.seenEvents = []; pool = D.EVENTS.filter(e => !e.act || e.act === r.act + 1); }
-    // 미지 칸: 가끔 전투/상점/보물
-    const x = E.rng();
-    if (x < .12) return '__fight'; if (x < .18) return '__treasure';
-    const ev = E.rand(pool); r.seenEvents.push(ev.id); return ev.id;
-  }
+  const pickEvent = () => E.pickEvent();
 
   /* 상단 바 상호작용 */
   function bindTop() {
@@ -977,7 +970,7 @@
     if (mode === 'dup' || mode === 'transform') list = list.filter(k => D.CARDS[k.id].type !== 'curse' || mode === 'transform');
     if (!list.length) { toast('고를 수 있는 카드가 없습니다'); cb(null); return; }
     list.sort((a, b) => (D.CARDS[a.id].type > D.CARDS[b.id].type ? 1 : -1));
-    const m = modal(`<h2 class="serif">${T[mode]}을 고르세요</h2><div class="cgrid wide">${list.map((k, i) => cardHTML(k, { i })).join('')}</div><div id="prev" class="row"></div><div class="row">${cancelable ? '<button class="btn ghost" data-a="x">취소</button>' : ''}<button class="btn pri" data-a="ok" disabled>확인</button></div>`);
+    const m = modal(`<h2 class="serif">${T[mode]}를 고르세요</h2><div class="cgrid wide">${list.map((k, i) => cardHTML(k, { i })).join('')}</div><div id="prev" class="row"></div><div class="row">${cancelable ? '<button class="btn ghost" data-a="x">취소</button>' : ''}<button class="btn pri" data-a="ok" disabled>확인</button></div>`);
     let sel = -1;
     m.onclick = e => {
       const c = e.target.closest('.cgrid .card'); if (c) { sel = +c.dataset.i; markPick(m, c); $('[data-a=ok]', m).disabled = false; if (mode === 'upgrade') $('#prev').innerHTML = `<span class="hint" style="align-self:center">강화 후 →</span>` + cardHTML({ id: list[sel].id, up: 1 }); sfx('click'); return; }
@@ -1041,25 +1034,77 @@
     };
   };
 
-  /* 이벤트 */
-  SCREENS.event = (id, res) => {
+  /* 이벤트 (미지 칸의 사건) */
+  // 선택 전후의 차이를 표로: 체력·최대 체력·금화·유물·물약·카드
+  function snapRun(r) { return { hp: r.hp, mx: r.maxHp, g: r.gold, deck: r.deck.map(k => [k.uid, k.id]), rel: r.relics.slice(), pot: r.potions.slice() }; }
+  function diffRun(a, r) {
+    const ch = []; const dm = r.maxHp - a.mx, dg = r.gold - a.g, dh = r.hp - a.hp;
+    if (dm) ch.push({ k: dm > 0 ? 'good' : 'bad', i: 'fa-heart-circle-plus', t: `최대 체력 ${dm > 0 ? '+' : ''}${dm}` });
+    if (dh) ch.push({ k: dh > 0 ? 'good' : 'bad', i: 'fa-heart', t: `체력 ${dh > 0 ? '+' : ''}${dh}` });
+    if (dg) ch.push({ k: dg > 0 ? 'good' : 'bad', i: 'fa-coins', t: `금화 ${dg > 0 ? '+' : ''}${dg}` });
+    for (const id of r.relics) if (!a.rel.includes(id) && D.RELICS[id]) ch.push({ k: 'good', i: D.RELICS[id].i || 'fa-gem', t: D.RELICS[id].name, rel: id });
+    const cnt = l => { const m = {}; for (const x of l) if (x) m[x] = (m[x] || 0) + 1; return m; }; const p0 = cnt(a.pot), p1 = cnt(r.potions);
+    for (const id in p1) for (let i = 0; i < p1[id] - (p0[id] || 0); i++) if (D.POTIONS[id]) ch.push({ k: 'good', i: 'fa-flask', t: D.POTIONS[id].n });
+    for (const id in p0) for (let i = 0; i < p0[id] - (p1[id] || 0); i++) if (D.POTIONS[id]) ch.push({ k: 'bad', i: 'fa-flask', t: D.POTIONS[id].n + ' 사용' });
+    const before = new Map(a.deck), now = new Map(r.deck.map(k => [k.uid, k.id]));
+    for (const [u, id] of now) { const d = D.CARDS[id]; if (!d) continue; if (!before.has(u)) ch.push(d.type === 'curse' ? { k: 'bad', i: 'fa-skull', t: '저주 ' + d.name, card: id } : { k: 'good', i: 'fa-clone', t: '카드 ' + d.name, card: id }); else if (before.get(u) !== id && D.CARDS[before.get(u)]) ch.push({ k: 'good', i: 'fa-shuffle', t: `${D.CARDS[before.get(u)].name} → ${d.name}`, card: id }); }
+    for (const [u, id] of before) if (!now.has(u) && D.CARDS[id]) ch.push({ k: D.CARDS[id].type === 'curse' ? 'good' : 'gone', i: 'fa-trash-can', t: D.CARDS[id].name + ' 제거' });
+    return ch.slice(0, 8);
+  }
+  // 선택지의 귀띔 글에 색: 잃는 것은 붉게, 얻는 것은 초록, 확률은 금색
+  function hintHTML(h) {
+    const paint = t => esc(t).replace(/(\d+%|\d\/\d)(?=:| 확률)/g, '<b class="pc">$1</b>')
+      .replace(/((?:최대 )?체력 -\d+|금화 -\d+|저주 &#39;[^&]*&#39;|무작위 저주 \d장|정예 전투|전투|도둑맞음|잃음|뜯김|빈손)/g, '<b class="bd">$1</b>')
+      .replace(/((?:최대 )?체력 \+\d+|체력 \d+%? 회복|희귀 유물|고급 유물|유물|물약 \d개|물약 획득|물약|(?:희귀|유니크|신화) 카드(?: 선택| 획득)?|카드 보상|(?:무작위 )?(?:공격 |스킬 )?카드 \d장 강화|카드 \d장 (?:복제|변환|제거)|저주 \d장 제거|금화 \d+(?:~\d+)?)/g, '<b class="gd">$1</b>');
+    const i = h.indexOf(' → '); if (i < 0) return paint(h);
+    return `<span class="cs">${esc(h.slice(0, i))}</span> → ${paint(h.slice(i + 3))}`;
+  }
+  function evOptHTML(o, i, r) {
+    const lock = o.need && !o.need(r); let t = o.t, h = o.h || '';
+    if (!h) { const m = /^(.*?)\s*\((.+)\)$/.exec(t); if (m) { t = m[1]; h = m[2]; } }
+    const cb = o.cls && D.CLASSES[o.cls] ? `<span class="ecls c-${o.cls}"><i class="fa-solid fa-star"></i>${esc(D.CLASSES[o.cls].name)}</span>` : '';
+    return `<button class="btn eo${lock ? ' lock' : ''}${o.cls ? ' ocls' : ''}" data-o="${i}" ${lock ? 'disabled' : ''}><i class="fa-solid ${lock ? 'fa-lock' : 'fa-chevron-right'} eoi"></i><div><span class="eot">${cb}${esc(t)}</span>${h ? `<small class="eoh">${hintHTML(h)}</small>` : ''}${lock && o.nt ? `<small class="eon"><i class="fa-solid fa-lock"></i> ${esc(o.nt)}</small>` : ''}</div></button>`;
+  }
+  const evHead = ev => { const ill = ART.eventIll ? ART.eventIll(ev, E.run.act) : ''; return (ill ? `<div class="evp">${ill}</div>` : `<div class="big"><i class="fa-solid ${ev.i || 'fa-question'}"></i></div>`) + `<h2 class="serif">${esc(ev.t)}</h2>`; };
+  SCREENS.event = (id, res, step) => {
     const r = E.run;
     if (id === '__fight') { return startFight(E.encounter('battle'), 'battle'); }
     if (id === '__treasure') return go('treasure');
-    const ev = D.EVENTS.find(e => e.id === id); setUi({ scr: 'event', ev: id, res });
-    const body = res ? `<p>${esc(res)}</p><button class="btn pri" data-o="go">계속</button>` : `<p>${ev.d}</p><div class="opts">${ev.o.map((o, i) => `<button class="btn" data-o="${i}" ${o.need && !o.need(r) ? 'disabled' : ''}>${esc(o.t)}</button>`).join('')}</div>${explain(ev.o.map(o => o.t).join(' '), { ids: idsIn(ev.o) })}`;
-    scr.innerHTML = topBar() + `<div class="scn"><div class="big"><i class="fa-solid ${ev.i}"></i></div><h2 class="serif">${ev.t}</h2>${body}</div>`;
+    const ev = D.EVENTS.find(e => e.id === id); if (!ev) return go('map');
+    if (S.bgAct !== r.act) { setBg(r.act); }
+    if (typeof res === 'string') res = { m: res }; // 예전 저장
+    const pg = !res && step && ev.s && ev.s[step] ? ev.s[step] : ev; if (pg === ev) step = null;
+    setUi({ scr: 'event', ev: id, res: res || null, step: step || null });
+    const opts = pg.o.filter(o => !o.cls || o.cls === r.cls);
+    let body;
+    if (res) {
+      const chips = (res.ch || []).map(c => `<span class="ech ${c.k}"${c.rel ? ` data-rel="${c.rel}"` : ''}${c.card ? ` data-card="${c.card}"` : ''}><i class="fa-solid ${c.i}"></i>${esc(c.t)}</span>`).join('');
+      const ids = (res.ch || []).filter(c => c.card).map(c => c.card); const rels = (res.ch || []).filter(c => c.rel).map(c => D.RELICS[c.rel]).filter(Boolean);
+      body = `<p class="evr">${esc(res.m || '당신은 다시 길을 나섭니다.')}</p>${chips ? `<div class="echs">${chips}</div>` : ''}${rels.map(d => `<div class="evrel"><i class="fa-solid ${d.i}"></i><div><b>${esc(d.name)}</b><small>${tyMark(d.d)}</small></div></div>`).join('')}<button class="btn pri" data-o="${res.fight ? 'fight' : 'go'}">${res.fight ? '<i class="fa-solid fa-skull"></i>맞서 싸운다' : '계속'}</button>${ids.length ? explain('', { ids }) : ''}`;
+    } else {
+      body = `<p class="evd">${esc(pg.d)}</p><div class="opts">${opts.map((o, i) => evOptHTML(o, i, r)).join('')}</div>${explain(opts.map(o => o.t + ' ' + (o.h || '')).join(' '), { ids: idsIn(opts) })}`;
+    }
+    scr.innerHTML = topBar() + `<div class="scn ev${res ? ' res' : ''}"><div class="evw">${evHead(ev)}${body}</div></div>`;
     bindTop();
     scr.onclick = e => {
-      const b = e.target.closest('[data-o]'); if (!b) return; sfx('click');
+      const b = e.target.closest('[data-o]'); if (!b || b.disabled) return; sfx('click');
       if (b.dataset.o === 'go') { save(); return go('map'); }
-      const o = ev.o[+b.dataset.o]; const out = o.f(r);
-      const done = msg => go('event', id, msg || '당신은 다시 길을 나섭니다.');
-      if (out && out.pick) {
-        if (out.pick === 'rare') { const cs = E.cardChoices(3, { rar: 'rare' }); return cardPick(cs, '희귀 카드 선택', s => { if (s) E.addToDeck(r, s.id, s.up); done(s ? `'${D.CARDS[s.id].name}'을(를) 얻었습니다.` : null); }, true); }
-        return deckPick(out.pick, (k, msg) => done(msg), false);
+      if (b.dataset.o === 'fight') { const f = res.fight; return startFight(f.group, f.kind); }
+      const o = opts[+b.dataset.o]; if (!o) return; scr.onclick = null;
+      const snap = snapRun(r); const out = o.f(r);
+      const join = (...a) => a.filter(Boolean).join(' ');
+      const done = msg => { const ch = diffRun(snap, r); const k = ch.some(c => c.rel) ? 'relic' : ch.some(c => c.k === 'bad' && /체력/.test(c.t)) ? 'phurt' : ch.some(c => /금화 \+/.test(c.t)) ? 'coin' : ch.some(c => /체력 \+/.test(c.t)) ? 'heal' : ch.some(c => c.k === 'bad') ? 'debuff' : null; if (k) sfx(k); save(); go('event', id, { m: msg || '당신은 다시 길을 나섭니다.', ch }); };
+      const runPick = (kind, cb) => {
+        if (kind === 'rare' || kind === 'card') { const cs = kind === 'rare' ? E.cardChoices(3, { rar: 'rare' }) : E.cardChoices(E.rewardCount()); return cardPick(cs, kind === 'rare' ? '희귀 카드 선택' : '카드 선택', c => { if (c) { E.addToDeck(r, c.id, c.up); sfx('get' + (D.CARDS[c.id].tier || 1)); } cb(c ? `'${D.CARDS[c.id].name}'을(를) 얻었습니다.` : '아무것도 고르지 않았습니다.'); }, true); }
+        deckPick(kind, (k, msg) => cb(msg ? msg + '.' : null), false);
+      };
+      if (out && typeof out === 'object') {
+        if (out.go && ev.s && ev.s[out.go]) { save(); return go('event', id, null, out.go); }
+        if (out.fight) { const kind = out.fight === 'elite' ? 'elite' : 'battle'; const group = E.encounter(kind); save(); return go('event', id, { m: out.m || '싸움을 피할 수 없습니다.', ch: diffRun(snap, r), fight: { group, kind } }); }
+        if (out.pick) return runPick(out.pick, m1 => { if (out.then) return runPick(out.then, m2 => done(join(out.m, m1, m2))); done(join(out.m, m1)); });
+        return done(out.m);
       }
-      save(); done(out);
+      done(out);
     };
   };
 

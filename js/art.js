@@ -168,6 +168,13 @@ var ART = (function () {
       h += `<radialGradient id="cg-${c}" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="${CLS_GLOW[c]}" stop-opacity=".55"/><stop offset="1" stop-color="${CLS_GLOW[c]}" stop-opacity="0"/></radialGradient>`;
     }
     for (const t in TYPE_BG) { const b = TYPE_BG[t]; h += `<radialGradient id="cb-${t}" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="${b[0]}"/><stop offset=".45" stop-color="${b[1]}"/><stop offset="1" stop-color="${b[2]}"/></radialGradient>`; }
+    for (const c in EV_PAL) {
+      const f = EV_PAL[c];
+      h += `<linearGradient id="evg-${c}" x1="0" y1="0" x2="0" y2="512" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${f.f[0]}"/><stop offset=".5" stop-color="${f.f[1]}"/><stop offset="1" stop-color="${f.f[2]}"/></linearGradient>`;
+      h += `<filter id="evl-${c}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="14" result="b"/><feFlood flood-color="${f.g}" flood-opacity=".9"/><feComposite in2="b" operator="in" result="g"/><feOffset in="SourceAlpha" dx="0" dy="16" result="o"/><feGaussianBlur in="o" stdDeviation="9" result="ob"/><feFlood flood-color="#000" flood-opacity=".7"/><feComposite in2="ob" operator="in" result="sh"/><feMerge><feMergeNode in="g"/><feMergeNode in="sh"/><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+      h += `<radialGradient id="evb-${c}" cx="50%" cy="46%" r="72%"><stop offset="0" stop-color="${f.b[0]}"/><stop offset=".5" stop-color="${f.b[1]}"/><stop offset="1" stop-color="${f.b[2]}"/></radialGradient>`;
+      h += `<radialGradient id="evh-${c}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${f.g}" stop-opacity=".5"/><stop offset="1" stop-color="${f.g}" stop-opacity="0"/></radialGradient>`;
+    }
     h += `<radialGradient id="cvig" cx="50%" cy="45%" r="70%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient>`;
     h += `<linearGradient id="cray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>`;
     h += `<filter id="cnoise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 -.18"/></filter>`;
@@ -180,5 +187,39 @@ var ART = (function () {
     const c = CLS_FILL[def.cls] ? def.cls : 'n', t = TYPE_BG[def.type] ? def.type : 'status';
     return `<svg class="ill" viewBox="0 0 120 88" preserveAspectRatio="xMidYMid slice"><rect width="120" height="88" fill="url(#cb-${t})"/><rect width="120" height="88" fill="url(#cg-${c})"/><g fill="url(#cray)" opacity=".16">${RAYS}</g><g transform="translate(60 46) scale(.27) translate(-256 -256)" fill="#fff" opacity=".07">${body}</g><rect width="120" height="88" filter="url(#cnoise)" opacity=".35"/><g filter="url(#gl-${c})"><g transform="translate(60 45) scale(.148) translate(-256 -256)" fill="url(#ig-${c})" stroke="#140a06" stroke-opacity=".7" stroke-width="12" paint-order="stroke">${body}</g></g><rect width="120" height="88" fill="url(#cvig)"/></svg>`;
   }
-  return { enemy, hero, scene, defs, cardIll };
+  /* ───────── 사건 그림 (미지 칸) ─────────
+     막별 뒷배경(숲 줄기·잠긴 기둥·심연의 별) 위에, 사건마다 다른 그림(game-icons.net, CC BY 3.0)을 색조를 입혀 올립니다. */
+  const EV_PAL = {
+    gold: { f: ['#fff8dc', '#ffc85a', '#c9641c'], g: '#ffab3d', b: ['#6a4a1c', '#2a1a0c', '#0b0705'] },
+    ember: { f: ['#fff0d8', '#ff9a4a', '#b8321a'], g: '#ff6a2a', b: ['#6a2814', '#2a100a', '#0b0504'] },
+    green: { f: ['#f4ffe8', '#a9e08a', '#3f7a3a'], g: '#7fe08a', b: ['#28482a', '#122014', '#050a06'] },
+    blue: { f: ['#ffffff', '#a8dcff', '#2a6cb8'], g: '#5cb8ff', b: ['#1c3a5c', '#0c1a2c', '#04080e'] },
+    teal: { f: ['#f0fffa', '#8ae8d4', '#1f7a72'], g: '#4ae0c8', b: ['#17443f', '#0a201f', '#030a0a'] },
+    violet: { f: ['#f8f0ff', '#c4a6ff', '#5a3ca8'], g: '#a07bff', b: ['#3a2460', '#180e2c', '#07040e'] },
+    rose: { f: ['#fff0f2', '#ff8aa0', '#8a1c3a'], g: '#ff4a72', b: ['#5a1a2c', '#260a14', '#0b0306'] },
+    bone: { f: ['#ffffff', '#d8d2c4', '#6a6456'], g: '#e8dcc0', b: ['#3c3a36', '#1a1917', '#070706'] },
+  };
+  const evBack = act => {
+    let h = '';
+    if (act === 0) { // 재가 내리는 숲: 줄기와 재
+      for (let i = 0; i < 7; i++) { const x = 8 + i * 37 + (i * 53 % 17), w = 5 + (i * 7 % 6), o = .28 + (i % 3) * .12; h += `<path d="M${x - w} 100 L${x - w * .5} 0 L${x + w * .5} 0 L${x + w} 100 Z" fill="#000" opacity="${o}"/>`; }
+      for (let i = 0; i < 16; i++) h += `<circle cx="${(i * 67 + 11) % 240}" cy="${(i * 41 + 7) % 96}" r="${.6 + (i % 3) * .4}" fill="#e8e0d0" opacity="${.18 + (i % 4) * .08}"/>`;
+    } else if (act === 1) { // 물에 잠긴 성채: 기둥과 수면
+      for (let i = 0; i < 5; i++) { const x = 14 + i * 52; h += `<path d="M${x} 100 L${x} 26 Q${x + 13} 6 ${x + 26} 26 L${x + 26} 100 L${x + 20} 100 L${x + 20} 30 Q${x + 13} 18 ${x + 6} 30 L${x + 6} 100 Z" fill="#000" opacity="${.3 + (i % 2) * .12}"/>`; }
+      h += `<rect y="78" width="240" height="22" fill="#061a22" opacity=".55"/>`;
+      for (let i = 0; i < 6; i++) h += `<path d="M${10 + i * 40} ${82 + (i % 3) * 5} q10 -3 20 0" stroke="#9ff0e0" stroke-width=".8" fill="none" opacity=".35"/>`;
+    } else { // 심연: 별과 고리
+      for (let i = 0; i < 26; i++) h += `<circle cx="${(i * 97 + 5) % 240}" cy="${(i * 61 + 9) % 100}" r="${.5 + (i % 3) * .35}" fill="#fff" opacity="${.2 + (i % 5) * .1}"/>`;
+      h += `<circle cx="120" cy="50" r="62" fill="none" stroke="#c9a6ff" stroke-width=".7" opacity=".25"/><circle cx="120" cy="50" r="78" fill="none" stroke="#c9a6ff" stroke-width=".4" opacity=".18"/>`;
+    }
+    return h;
+  };
+  const EV_RAYS = (() => { let r = ''; for (let i = 0; i < 11; i++) { const a = (i / 11) * Math.PI * 2 + .3, a2 = a + .13; r += `<path d="M120 50 L${(120 + Math.cos(a) * 170).toFixed(1)} ${(50 + Math.sin(a) * 170).toFixed(1)} L${(120 + Math.cos(a2) * 170).toFixed(1)} ${(50 + Math.sin(a2) * 170).toFixed(1)} Z"/>`; } return r; })();
+  function eventIll(ev, act) {
+    const body = (typeof GI_EV !== 'undefined' && GI_EV[ev.g]) || (typeof GI !== 'undefined' && GI[ev.g]) || '';
+    if (!body) return '';
+    const c = EV_PAL[ev.c] ? ev.c : 'gold'; act = Math.max(0, Math.min(2, act | 0));
+    return `<svg class="evill" viewBox="0 0 240 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="240" height="100" fill="url(#evb-${c})"/>${evBack(act)}<g fill="url(#cray)" opacity=".13">${EV_RAYS}</g><ellipse cx="120" cy="50" rx="74" ry="46" fill="url(#evh-${c})"/><g transform="translate(120 52) scale(.33) translate(-256 -256)" fill="#fff" opacity=".05">${body}</g><ellipse cx="120" cy="90" rx="46" ry="5" fill="#000" opacity=".5"/><rect width="240" height="100" filter="url(#cnoise)" opacity=".3"/><g filter="url(#evl-${c})"><g transform="translate(120 49) scale(.152) translate(-256 -256)" fill="url(#evg-${c})" stroke="#140a06" stroke-opacity=".75" stroke-width="12" paint-order="stroke">${body}</g></g><rect width="240" height="100" fill="url(#cvig)"/></svg>`;
+  }
+  return { enemy, hero, scene, defs, cardIll, eventIll };
 })();
