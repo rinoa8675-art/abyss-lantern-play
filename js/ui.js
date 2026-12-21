@@ -7,7 +7,7 @@
   document.body.insertAdjacentHTML('afterbegin', ART.defs());
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const VER = 'v2.6.0';
+  const VER = 'v2.6.1';
   const S = { scr: 'title', sel: null, busy: false, cls: 'w', asc: 0, sound: true, potSel: null };
   const SAVE = 'abyss-lantern-run-v1', META = 'abyss-lantern-meta-v1';
   const ls = { get: k => STORE.getJ(k), set: (k, v) => STORE.setJ(k, v), del: k => STORE.del(k) };
@@ -1179,7 +1179,7 @@
     scr.onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; sfx('click'); if (a.dataset.a === 'lb') return boardMenu(null, res && res.rec); E.run = null; go('title'); };
     if (res && BOARD.online) {
       const note = t => { const el = $('#lbon'); if (el && S.scr === 'end') el.textContent = t; };
-      BOARD.sync().then(top => { const i = top.findIndex(x => x.id === res.rec.id); note(i >= 0 ? ` · 모두 중 ${i + 1}위` : ''); }, () => note(' · 기록판 연결이 안 돼 다음에 다시 올려요'));
+      BOARD.sync().then(top => { const i = top.findIndex(x => x.id === BOARD.myId()); note(i < 0 ? '' : top[i].s > res.rec.s ? ` · 내 최고 기록은 모두 중 ${i + 1}위` : ` · 모두 중 ${i + 1}위`); }, () => note(' · 기록판 연결이 안 돼 다음에 다시 올려요'));
     }
   }
 

@@ -51,7 +51,7 @@
       if (BOARD.local().length < 10) for (let i = 0; i < 12; i++) BOARD.record(mk(i));
       if (arg === 'on' || arg === 'off') {
         const top = Array.from({ length: 14 }, (_, i) => Object.assign(mk(i), { id: i === 11 ? me : 'dbgplayer' + String(i).padStart(3, '0'), n: i === 11 ? BOARD.myName() : names[i % names.length], t: Date.now() - i * 86400000 }));
-        BOARD.ONLINE.url = 'dbg'; BOARD.cached = () => null;
+        BOARD.ONLINE.url = 'https://dbg-scene.firebaseio.com'; /* 아래에서 sync를 바꿔 끼우므로 실제로 보내지 않음 */ BOARD.cached = () => null;
         BOARD.sync = () => new Promise((ok, no) => setTimeout(() => (arg === 'on' ? ok(top) : no(new Error('dbg'))), 900));
       }
       window.__go('title'); window.__board();
