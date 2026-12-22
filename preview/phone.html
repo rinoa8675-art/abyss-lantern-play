@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>폰 크기 점검</title>
+<style>body{margin:0;background:#2a2a2e;padding:6px}iframe{display:block;border:0;background:#000}</style></head>
+<body><script>
+// 폰 세로 화면 크기(기본 384×637: 갤럭시 S23 울트라의 삼성 브라우저에서 주소창·아래 단추를 뺀 크기)로 게임을 띄웁니다. ?s=dbg-boss 처럼 장면을 줄 수 있습니다.
+var q = new URLSearchParams(location.search), w = Math.max(300, Math.min(600, +q.get('w') || 384)), h = Math.max(400, Math.min(1000, +q.get('h') || 637));
+var s = (q.get('s') || '').replace(/[^\w:,-]/g, '');
+var f = document.createElement('iframe'); f.width = w; f.height = h; f.title = '게임'; f.src = 'index.html?t=' + Date.now() + (s ? '#' + s : ''); document.body.appendChild(f);
+</script></body></html>
