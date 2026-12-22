@@ -928,12 +928,13 @@
   const beatGap = n => n <= 4 ? 500 : n <= 6 ? 400 : Math.max(170, Math.round(2400 / n));
   const fxPlay = ev => { const pc = S.curEl; S.curEl = ev.cur; try { fxEvent(ev.t, ev.d, ev); } catch (e) { console.error(e); } finally { S.curEl = pc; } };
   async function stagePlay(beats, c, opt) {
-    opt = opt || {}; const gap = beatGap(beats.length), pre = opt.preMs || 0;
+    opt = opt || {}; const gap = beatGap(beats.length) * (window.__gapMul || 1), pre = opt.preMs || 0; // __gapMul·__beatLog 는 점검 장면(#dbg-multi)에서만 씀
     const gone = () => E.c !== c || S.scr !== 'combat';
     const was = S.busy; S.busy = true;
     try {
       for (let i = 0; i < beats.length; i++) {
         if (i) { await wait(Math.max(60, gap - pre)); if (gone()) return false; if (opt.pre) { await opt.pre(i); if (gone()) return false; } }
+        if (window.__beatLog) window.__beatLog.push(Math.round(performance.now()));
         for (const ev of beats[i]) fxPlay(ev);
         let lv = null; for (const ev of beats[i]) if (ev.v) lv = ev.v;
         VIEW = i < beats.length - 1 ? (lv || VIEW) : null;

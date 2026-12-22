@@ -77,9 +77,8 @@
   tune('levia', { hp: 1.08, atk: 1.05 });
   tune('colossus', { hp: 1.03 });
   tune('drownking', { hp: 1.03, atk: 1.03 });
-  tune('god', { hp: 1.3, atk: 1.2 });
-  tune('heart', { hp: 1.15, atk: 1.1 });
-  tune('weaver', { hp: 1.04, atk: 1.03 });
+  tune('god', { hp: 1.36, atk: 1.2 });
+  tune('heart', { hp: 1.18, atk: 1.1 });
   T.boss = [{ hp: 1, atk: 1 }, { hp: 1, atk: 1 }, { hp: 1, atk: 1 }];
   if (OV.b) T.boss = OV.b.map(a => ({ hp: a[0], atk: a[1] }));
   for (let i = 0; i < ACT.length; i++) for (const id of ACT[i].boss) { if (T.boss[i].hp !== 1) mulHp(EN[id], T.boss[i].hp); if (T.boss[i].atk !== 1) mulAtk(EN[id], T.boss[i].atk); }

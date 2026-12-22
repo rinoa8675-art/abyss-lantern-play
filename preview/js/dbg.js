@@ -87,12 +87,16 @@
       const k = E.c.hand.find(x => E.canPlay(x) && D.CARDS[x.id].tgt); if (k) window.__play(k, E.c.enemies[0]);
       E.apply(E.c.p, 'burn', 2); E.apply(E.c.enemies[1], 'vuln', 2); window.__upd();
     },
-    // v2.9.0 연속 공격: 여러 번 때리는 카드(같은 적 3번·무작위 3번·모든 적 2번)와 3번 때리는 적. 한 대씩 0.5초 간격으로 맞는지 (:m 은 타수가 많은 개틀링)
+    // v2.9.0 연속 공격: 여러 번 때리는 카드(같은 적 3번·무작위 3번·모든 적 2번)와 3번 때리는 적. 한 대씩 0.5초 간격으로 맞는지 (:m 은 타수가 많은 개틀링, :slow 는 4배 느리게)
     multi() {
       const r = run(arg.includes('m') ? 'm' : 'f'); r.maxHp = 120; r.hp = 120; window.__startFight(['auto', 'crab'], 'battle');
       const ids = arg.includes('m') ? ['m_gatling', 'm_salvo', 'n_throw', 'm_cogstorm'] : ['f_flurry', 'f_hail', 'n_throw', 'n_lastgambit', 'f_flurry'];
       E.c.hand = ids.map((id, i) => ({ uid: 'dbgm' + i, id, up: 0 })); E.c.energy = 9; if (arg.includes('m')) E.c.p.st.gear = 3;
       for (const e of E.c.enemies) { e.hp = e.maxHp = 90; } window.__upd();
+      // :slow 는 간격을 4배로 늘려 한 대씩 눈으로 확인. 타격 사이 간격(ms)을 창 제목에 적어 실제 간격을 잼
+      if (arg.includes('slow')) window.__gapMul = 4;
+      const log = window.__beatLog = [];
+      setInterval(() => { if (log.length < 2) return; try { top.document.title = '간격 ' + log.slice(1).map((t, i) => t - log[i]).join(' '); } catch (e) { } }, 300);
     },
     // 지도: 새 여정의 지도 화면 (:2 :3 은 2막·3막)
     map() { const r = run(); const a = Math.max(0, Math.min(2, (parseInt(arg, 10) || 1) - 1)); if (a) { r.act = a; E.genMap(r); } window.__go('map'); },
