@@ -639,7 +639,7 @@
   // 폭은 소수점까지 재서, 0.몇 픽셀 차이로 "불씨 던…"처럼 잘리던 일을 막습니다.
   function fitName(el) {
     const nm = el.querySelector('.nm'); if (!nm || !nm.offsetWidth) return;
-    nm.classList.remove('two'); nm.style.fontSize = ''; nm.style.letterSpacing = '';
+    nm.classList.remove('two'); el.classList.remove('nm2'); nm.style.fontSize = ''; nm.style.letterSpacing = '';
     let fs = parseFloat(getComputedStyle(nm).fontSize), g = 0;
     const pad = () => { const c2 = getComputedStyle(nm); return (parseFloat(c2.paddingLeft) || 0) + (parseFloat(c2.paddingRight) || 0); };
     const textW = () => { const r = document.createRange(); r.selectNodeContents(nm); const w = r.getBoundingClientRect().width; const sc = nm.getBoundingClientRect().width / nm.offsetWidth; return sc > 0 ? w / sc : w; };
@@ -647,9 +647,9 @@
     const min1 = Math.max(7.5, fs * .74);
     while (!fits() && fs > min1 && g++ < 24) { fs -= .5; nm.style.fontSize = fs + 'px'; }
     if (!fits()) {
-      nm.classList.add('two');
-      const bh = nm.parentNode.clientHeight || 16; fs = Math.min(fs, bh / 2.12); nm.style.fontSize = fs + 'px'; g = 0;
-      const fits2 = () => nm.scrollHeight <= bh + 1 && nm.scrollWidth <= nm.clientWidth + 1;
+      nm.classList.add('two'); el.classList.add('nm2'); // 이름 띠를 조금 키우고 두 줄로
+      const bh = nm.parentNode.clientHeight || 16; fs = Math.min(fs, bh / 2.5); nm.style.fontSize = fs + 'px'; g = 0;
+      const fits2 = () => nm.offsetHeight <= bh + .5 && nm.scrollWidth <= nm.clientWidth + 1;
       while (!fits2() && fs > 5.5 && g++ < 16) { fs -= .5; nm.style.fontSize = fs + 'px'; }
     }
   }

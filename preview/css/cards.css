@@ -299,4 +299,6 @@ background:linear-gradient(115deg,transparent 35%,rgba(200,230,255,.28) 48%,tran
 .scn.end .stats b{font-size:20px}
 
 /* 긴 카드 이름은 두 줄로 (js/ui.js fitName) */
-.card .nm.two{white-space:normal;word-break:keep-all;line-height:1.05;text-align:center;text-overflow:clip;max-height:100%}
+.card .nm.two{white-space:normal;word-break:keep-all;line-height:1.14;text-align:center;text-overflow:clip;overflow:visible;text-wrap:balance}
+.card.nm2 .ban{height:calc(var(--cw)*.27)}
+.hand .card.nm2 .ban{height:calc(var(--cw)*.31)}
