@@ -65,6 +65,28 @@
       r.ef = { hand: 'gold', cat: 'friend', map: 1 };
       window.__go('event', ev.id);
     },
+    // v2.8.0 점검 장면들
+    // 카드 고르기: "선택" 표가 설명을 가리지 않는지 (설명 3줄짜리 가시 왕관 포함)
+    pick() { run(); window.__cardPick([{ id: 'w_thornking', up: 0 }, { id: 'w_twin', up: 0 }, { id: 'n_throw', up: 1 }]); },
+    // 상점: 금화를 넉넉히 들고. 아래쪽 물건을 사도 화면이 맨 위로 올라가지 않는지
+    shop() { const r = run(arg); r.gold = 999; r.floor = 5; r.hp = r.maxHp - 20; r.shop = E.newShop(); window.__go('shop'); },
+    // 마지막 보스 직전: 한 대만 치면 끝. 보상·보스 유물 없이 바로 승리 화면이 뜨는지
+    win() { const r = run(arg); r.act = 2; r.floor = 39; r.stats.floors = 39; r.stats.bosses = 2; window.__startFight(['heart'], 'boss'); const e = E.c.enemies[0]; e.hp = 3; e.st = {}; e.block = 0; window.__upd(); },
+    // 고리 탐험: 오른쪽에 치유의 샘(체력이 거의 가득이라 실제 회복량이 적음), 왼쪽에 괴물
+    ring() { const r = run(arg); r.hp = r.maxHp - 5; E.newRing(); const it = r.ring.items; it[0] = { t: 'fountain', uid: 'dbgf' }; it[it.length - 1] = { t: 'mon', id: 'moss', uid: 'dbgm' }; r.ring.pos = 0; window.__go('ring'); },
+    // 손패 이름: 이름이 긴 카드 5장(:10 이면 두 줄 10장)을 손에. 이름이 잘리지 않는지
+    hand() {
+      run(); window.__startFight(['hound', 'moss', 'moss'], 'battle');
+      const n = parseInt(arg, 10) === 10 ? 10 : 5;
+      const ids = Object.values(D.CARDS).filter(d => d.type !== 'curse' && d.type !== 'status').sort((a, b) => b.name.length - a.name.length).slice(0, n - 1).map(d => d.id).concat(['w_ember']);
+      E.c.hand = ids.map((id, i) => ({ uid: 'dbgh' + i, id, up: i % 3 === 0 ? 1 : 0 })); window.__upd();
+    },
+    // 이어하기: 전투를 몇 수 진행한 상태. 메뉴 → 타이틀로 → 이어하기, 또는 새로고침 뒤 이어하기로 전투가 그대로인지 확인
+    resume() {
+      const r = run(arg); r.floor = 3; window.__startFight(['hound', 'moss'], 'battle');
+      const k = E.c.hand.find(x => E.canPlay(x) && D.CARDS[x.id].tgt); if (k) window.__play(k, E.c.enemies[0]);
+      E.apply(E.c.p, 'burn', 2); E.apply(E.c.enemies[1], 'vuln', 2); window.__upd();
+    },
     // 지도: 새 여정의 지도 화면 (:2 :3 은 2막·3막)
     map() { const r = run(); const a = Math.max(0, Math.min(2, (parseInt(arg, 10) || 1) - 1)); if (a) { r.act = a; E.genMap(r); } window.__go('map'); },
     // 사건 그림 모아 보기 (:1 :2 :3 은 뒷배경의 막)

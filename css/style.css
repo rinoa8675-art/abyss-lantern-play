@@ -229,10 +229,11 @@ background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,.2));box-shadow:ins
 .cgrid .card.pick{box-shadow:0 0 0 2px #0b0a10,0 0 0 5px var(--selc),0 0 22px 5px rgba(255,255,255,.5),0 14px 24px rgba(0,0,0,.7);transform:translateY(-8px) scale(1.04);z-index:2}
 .cgrid.wide .card.pick{transform:none}
 .cgrid.haspick .card:not(.pick){filter:brightness(.55) saturate(.75)}
-.card .pkm{position:absolute;left:50%;bottom:calc(var(--cw)*-.1);transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:.3em;padding:.22em .7em .22em .55em;border-radius:999px;white-space:nowrap;font-weight:900;font-size:calc(var(--cw)*.125);line-height:1.2;color:#0b0a10;background:var(--selc);box-shadow:0 0 0 2px #0b0a10,0 3px 8px rgba(0,0,0,.6);pointer-events:none;animation:pkmin .16s ease-out}
+/* "선택" 표는 카드 오른쪽 위 모서리에 (예전에는 아래 가운데라 설명 마지막 줄을 가렸음) */
+.card .pkm{position:absolute;right:calc(var(--cw)*-.06);top:calc(var(--cw)*-.1);z-index:5;display:flex;align-items:center;gap:.3em;padding:.22em .7em .22em .55em;border-radius:999px;white-space:nowrap;font-weight:900;font-size:calc(var(--cw)*.125);line-height:1.2;color:#0b0a10;background:var(--selc);box-shadow:0 0 0 2px #0b0a10,0 3px 8px rgba(0,0,0,.6);pointer-events:none;animation:pkmin .16s ease-out}
 .card .pkm[hidden]{display:none}
 .card .pkm i{font-size:.9em}
-@keyframes pkmin{from{opacity:0;transform:translateX(-50%) scale(.6)}}
+@keyframes pkmin{from{opacity:0;transform:scale(.6)}}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;width:min(420px,100%)}
 .rw{display:flex;flex-direction:column;gap:10px;width:min(380px,100%)}
@@ -339,3 +340,6 @@ background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,.2));box-shadow:ins
 .foe.frz .spr{filter:saturate(.35) hue-rotate(170deg) brightness(1.25) drop-shadow(0 0 12px #9fe3ff);animation:none}
 .foe.frz .sp::before{content:'';position:absolute;inset:14% 12% 2%;border-radius:40% 40% 46% 46%;background:linear-gradient(160deg,rgba(230,250,255,.42),rgba(120,200,255,.12) 55%,rgba(200,240,255,.35));border:1.5px solid rgba(220,248,255,.6);box-shadow:inset 0 0 18px rgba(255,255,255,.45),0 0 18px rgba(127,214,255,.45);pointer-events:none;z-index:2}
 .foe.frz .intent{color:#cfefff}
+
+/* 한글은 낱말 중간에서 줄이 바뀌지 않게 */
+.scn p,.scn h2,.mod p,.mod h2,.tst,.rlog,.hint,.title p{word-break:keep-all}

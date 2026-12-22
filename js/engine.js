@@ -218,7 +218,9 @@ var E = (function () {
     const r = E.run;
     const p = { isP: true, get hp() { return r.hp; }, set hp(v) { r.hp = v; }, get maxHp() { return r.maxHp; }, block: 0, st: {} };
     const c = E.c = { kind, enemies: [], p, draw: [], hand: [], discard: [], exhaust: [], energy: 0, turn: 0, playedThisTurn: 0, atkThisTurn: 0, over: null, log: [], noReward: opts.noReward, group };
-    for (const id of group) c.enemies.push(mkEnemy(id, opts.scale));
+    const sc = opts.scale || (kind === 'ring' && Dd.TUNE && Dd.TUNE.ringHp) || 1;
+    for (const id of group) c.enemies.push(mkEnemy(id, sc));
+    if (kind === 'ring' && Dd.TUNE && Dd.TUNE.ringStr) { const v = Dd.TUNE.ringStr[Math.min(r.act, Dd.TUNE.ringStr.length - 1)] || 0; if (v) for (const e of c.enemies) e.st.str = (e.st.str || 0) + v; }
     c.draw = E.shuffle(r.deck.map(k => ({ uid: k.uid, id: k.id, up: k.up, src: k })));
     // 선천성 / 봉인된 책은 핸들링 단순화
     for (const e of c.enemies) E.chooseIntent(e);
@@ -239,9 +241,14 @@ var E = (function () {
   // 체력을 대가로 (혈맹)
   E.payHP = (n) => { const P = E.c.p; if (n <= 0) return 0; const l = E.loseHP(P, n, null, 'pay'); E.c.paidThisTurn = (E.c.paidThisTurn || 0) + l; E.c.paid = (E.c.paid || 0) + l; stHook('pay', l); E.hook('paidHP', l); return l; };
   E.curses = () => { const c = E.c; return [...c.hand, ...c.draw, ...c.discard].filter(k => Dd.CARDS[k.id].type === 'curse').length; };
+  const TICK = ['weak', 'vuln', 'frail', 'bleed'];
   E.startTurn = () => {
     const c = E.c, P = c.p; if (c.over) return;
     c.turn++; c.playedThisTurn = 0; c.atkThisTurn = 0; c.sklThisTurn = 0; c.paidThisTurn = 0;
+    // 내 약화·취약·허약·출혈은 내 턴이 시작될 때 1 줄어듭니다. 직전 적 턴(또는 내 턴 종료 때 손패의 저주)에 새로 걸린 것은 이번에는 줄이지 않아,
+    // '취약 1'이 다음 적 공격까지, '약화 1'이 다음 내 턴까지 실제로 작동합니다. (예전에는 내 턴 종료 때 줄어 1짜리가 아무 효과 없이 사라졌음)
+    if (c.turn > 1) for (const s of TICK) if (P.st[s]) { if (c.fresh && c.fresh[s]) continue; P.st[s]--; if (!P.st[s]) delete P.st[s]; }
+    c.fresh = null; c.late = 0;
     if (P.st.keepBlock) { P.st.keepBlock--; if (!P.st.keepBlock) delete P.st.keepBlock; } else P.block = 0;
     delete P.st.veil;
     c.energy = E.maxEnergy();
@@ -362,14 +369,19 @@ var E = (function () {
     if (isDebuff && tgt.st.ward) { tgt.st.ward--; if (!tgt.st.ward) delete tgt.st.ward; emit('ward', { ent: tgt }); return; }
     if (s === 'burn' && !tgt.isP && E.has('r_crystal')) v += 1;
     if (s === 'chill' && !tgt.isP && E.c.p.st.pw_deepcold) v += E.c.p.st.pw_deepcold;
+    if (tgt.isP && E.c.late && v > 0 && !tgt.st[s] && TICK.includes(s)) (E.c.fresh = E.c.fresh || {})[s] = 1;
     tgt.st[s] = (tgt.st[s] || 0) + v;
+    // 끝없이 쌓여 전투가 끝나지 않게 되는 상태의 상한 (D.ST[s].max: 내 상태, D.ST[s].emax: 적 상태)
+    { const cap = tgt.isP ? info.max : info.emax; if (cap && tgt.st[s] > cap) { v -= tgt.st[s] - cap; tgt.st[s] = cap; } }
     if (tgt.st[s] === 0) delete tgt.st[s];
     emit('status', { ent: tgt, s, v });
-    if (s === 'chill' && !tgt.isP) { const th = E.freezeAt(tgt); if (tgt.st.chill >= th && !tgt.st.frozen) { delete tgt.st.chill; tgt.st.frozen = 1; emit('status', { ent: tgt, s: 'frozen', v: 1 }); emit('freeze', { ent: tgt }); E.hook('frozen', tgt); stHook('frz', tgt); } }
+    if (s === 'chill' && !tgt.isP) { const th = E.freezeAt(tgt); if (tgt.st.chill >= th && !tgt.st.frozen && !tgt.st.thawed) { delete tgt.st.chill; tgt.st.frozen = 1; emit('status', { ent: tgt, s: 'frozen', v: 1 }); emit('freeze', { ent: tgt }); E.hook('frozen', tgt); stHook('frz', tgt); } }
     if (tgt.isP && v > 0) stHook('gain', s, v);
     if (s === 'doom' && !tgt.isP) E.checkDoom(tgt);
     if (s === 'rad' && tgt.isP && v > 0 && tgt.st.pw_dawn) E.block(tgt, tgt.st.pw_dawn);
   };
+  // 녹은 뒤 행동을 마친 적: 그사이 쌓인 냉기가 기준을 넘었으면 이제 얼림
+  E.refreeze = e => { const th = E.freezeAt(e); if (!e.dead && !e.st.frozen && (e.st.chill || 0) >= th) { delete e.st.chill; e.st.frozen = 1; emit('status', { ent: e, s: 'frozen', v: 1 }); emit('freeze', { ent: e }); E.hook('frozen', e); stHook('frz', e); } };
   E.freezeAt = e => { const d = Dd.EN[e.id]; return d.boss ? 24 : d.elite ? 16 : 10; };
   // 파멸: 수치가 남은 체력 이상이 되면 즉시 쓰러집니다.
   E.checkDoom = e => { if (!e.dead && e.st.doom && e.st.doom >= e.hp) { emit('doomed', { ent: e }); E.loseHP(e, e.hp, E.c.p, 'doom'); } };
@@ -450,6 +462,7 @@ var E = (function () {
 
   E.endTurn = () => {
     const c = E.c, P = c.p; if (c.over) return;
+    c.late = 1; // 여기서부터 다음 내 턴 시작까지 내게 새로 걸리는 약화류는 '방금 걸린 것'
     // 손패 처리
     const keep = [];
     for (const k of c.hand) {
@@ -466,8 +479,6 @@ var E = (function () {
     if (P.st.tur) E.fireTurrets();
     if (P.st.plate) E.block(P, P.st.plate);
     E.hook('turnEnd');
-    for (const s of ['weak', 'vuln', 'frail']) if (P.st[s]) { P.st[s]--; if (!P.st[s]) delete P.st[s]; }
-    if (P.st.bleed) { P.st.bleed--; if (!P.st.bleed) delete P.st.bleed; }
     if (P.st.regen) { E.heal(P, P.st.regen); }
     emit('endTurn');
     checkEnd();
@@ -477,7 +488,7 @@ var E = (function () {
   E.enemyAct = (e) => {
     const c = E.c; if (e.dead || c.over) return;
     const d = Dd.EN[e.id]; const P = c.p;
-    if (e.st.frozen) { delete e.st.frozen; emit('thaw', { ent: e }); for (const s of ['weak', 'vuln', 'frail']) if (e.st[s]) { e.st[s]--; if (!e.st[s]) delete e.st[s]; } if (e.st.bleed) { e.st.bleed--; if (!e.st.bleed) delete e.st.bleed; } checkEnd(); return; }
+    if (e.st.frozen) { delete e.st.frozen; e.st.thawed = 1; /* 방금 녹은 적은 다음 행동을 마칠 때까지 다시 얼지 않음 (계속 얼려 아무것도 못 하게 하는 일 방지) */ emit('thaw', { ent: e }); for (const s of ['weak', 'vuln', 'frail']) if (e.st[s]) { e.st[s]--; if (!e.st[s]) delete e.st[s]; } if (e.st.bleed) { e.st.bleed--; if (!e.st.bleed) delete e.st.bleed; } checkEnd(); return; }
     const m = d.moves[e.intent];
     e.hist.push(e.intent); e.t++;
     emit('enemyAct', { ent: e, m });
@@ -495,6 +506,7 @@ var E = (function () {
     if (e.st.plate) E.block(e, e.st.plate);
     if (e.st.grow) E.apply(e, 'str', e.st.grow);
     if (e.st.regen) E.heal(e, e.st.regen);
+    if (e.st.thawed) { delete e.st.thawed; E.refreeze(e); }
     E.chooseIntent(e);
     checkEnd();
   };
@@ -541,6 +553,26 @@ var E = (function () {
     return rw;
   };
   E.endCombatCleanup = () => { E.c = null; };
+  /* 전투 상태를 JSON으로 옮길 수 있는 값으로 뜨고(snapCombat) 되살립니다(restoreCombat).
+     전투 중에 앱을 닫았다 열어도 적 체력·손패·뽑을 카드·상태가 그대로 이어지게 하는 데 씁니다. */
+  const cloneV = v => { if (v === null || typeof v !== 'object') return v; if (Array.isArray(v)) return v.map(cloneV); const o = {}; for (const k in v) { if (k === 'src' || typeof v[k] === 'function') continue; o[k] = cloneV(v[k]); } return o; };
+  E.snapCombat = () => {
+    const c = E.c; if (!c) return null; const o = { v: 1 };
+    for (const k in c) { if (k === 'p') continue; o[k] = cloneV(c[k]); }
+    const p = {}; for (const k of Object.keys(c.p)) { if (k === 'hp' || k === 'maxHp') continue; p[k] = cloneV(c.p[k]); } o.p = p;
+    return o;
+  };
+  E.restoreCombat = (s) => {
+    const r = E.run; if (!s || !r || !Array.isArray(s.enemies) || !s.p) return false;
+    for (const e of s.enemies) if (!Dd.EN[e.id]) return false;
+    for (const pile of ['draw', 'hand', 'discard', 'exhaust']) { if (!Array.isArray(s[pile])) return false; for (const k of s[pile]) if (!Dd.CARDS[k.id]) return false; }
+    const c = {}; for (const k in s) { if (k === 'p' || k === 'v') continue; c[k] = cloneV(s[k]); }
+    const p = { isP: true, get hp() { return r.hp; }, set hp(v) { r.hp = v; }, get maxHp() { return r.maxHp; } };
+    for (const k in s.p) if (k !== 'isP') p[k] = cloneV(s.p[k]);
+    if (!p.st) p.st = {}; if (typeof p.block !== 'number') p.block = 0;
+    for (const pile of ['draw', 'hand', 'discard', 'exhaust']) for (const k of c[pile]) { const src = r.deck.find(d => d.uid === k.uid); if (src) k.src = src; }
+    c.p = p; E.c = c; return true;
+  };
 
   E.encounter = (type) => {
     const r = E.run, act = Dd.ACTS[r.act];

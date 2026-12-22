@@ -5,9 +5,11 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const app = $('#app'), scr = $('#screen'), ov = $('#ov'), bgEl = $('#bg');
   document.body.insertAdjacentHTML('afterbegin', ART.defs());
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // 화면에 내는 글은 조사(을/를, 이/가 …)를 앞 글자에 맞춰 고친 뒤 내보냅니다 (js/josa.js).
+  const jo = s => (typeof JOSA !== 'undefined' ? JOSA.fix(s) : s);
+  const esc = s => String(jo(String(s))).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const VER = 'v2.7.0';
+  const VER = 'v2.8.0';
   const S = { scr: 'title', sel: null, busy: false, cls: 'w', asc: 0, sound: true, potSel: null };
   const SAVE = 'abyss-lantern-run-v1', META = 'abyss-lantern-meta-v1';
   const ls = { get: k => STORE.getJ(k), set: (k, v) => STORE.setJ(k, v), del: k => STORE.del(k) };
@@ -16,7 +18,13 @@
   const saveMeta = () => ls.set(META, meta);
   let hotSave = null;
   // 끝난 여정(over)은 저장하지 않습니다. 여정 끝 화면에서 창을 닫아도 끝난 여정이 '이어하기'로 되살아나지 않게 합니다.
-  const save = () => { if (!E.run || E.run.over) return; ls.set(SAVE, E.run); hotSave = JSON.stringify(E.run); };
+  // 전투 중에는 전투 상태(적 체력·손패·더미·상태)도 함께 저장해, 나갔다 이어해도 전투가 처음부터 다시 시작되지 않게 합니다.
+  // 적의 차례가 돌아가는 동안에는 저장하지 않습니다(직전 내 차례의 저장이 그대로 남음).
+  const save = () => {
+    const r = E.run; if (!r || r.over) return;
+    if (S.scr === 'combat' && E.c && !E.c.over) { if (S.busy) return; r.cs = E.snapCombat(); } else delete r.cs;
+    ls.set(SAVE, r); hotSave = JSON.stringify(r);
+  };
   const clearSave = () => { ls.del(SAVE); hotSave = null; };
   const TYPE_N = { atk: '공격', skl: '스킬', pow: '파워', curse: '저주', status: '상태이상' };
   // 카드 유형 표기: 아이콘·색·설명 (색은 css의 --ty-* 와 같음. 등급 테두리·선택 표시 색과 겹치지 않게 붉은색·청록·자주)
@@ -104,7 +112,7 @@
   }
 
   /* ───────── 공통 ───────── */
-  function toast(t) { const d = document.createElement('div'); d.className = 'tst'; d.textContent = t; $('#toast').appendChild(d); setTimeout(() => d.remove(), 2000); }
+  function toast(t) { const d = document.createElement('div'); d.className = 'tst'; d.textContent = jo(t); $('#toast').appendChild(d); setTimeout(() => d.remove(), 2000); }
   function setBg(act) { S.bgAct = act; bgEl.innerHTML = ART.scene(act); emberCol = (D.ACTS[act] || D.ACTS[0]).ember; }
   function relPos(el) { const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - a.left + r.width / 2, y: r.top - a.top + r.height / 2, w: r.width, h: r.height, top: r.top - a.top }; }
   function floatNum(el, text, cls, dy) { if (!el) return; const p = relPos(el); const d = document.createElement('div'); d.className = 'dmgn ' + (cls || ''); d.textContent = text; d.style.left = (p.x + (Math.random() - .5) * 30) + 'px'; d.style.top = (p.y - p.h * .15 + (dy || 0)) + 'px'; app.appendChild(d); setTimeout(() => d.remove(), 1000); }
@@ -134,7 +142,7 @@
     d = d.replace(/(\d+)(?![^<]*>)/g, '<b>$1</b>').replace(/<b><b>/g, '<b>').replace(/<\/b><\/b>/g, '</b>');
     const ex = def.ex !== undefined ? E.val(def.ex, up) : 0;
     if (ex && def.type !== 'status') d += ' 소멸.';
-    return tyMark(d);
+    return tyMark(jo(d));
   }
   function cardHTML(k, o) {
     o = o || {}; const def = D.CARDS[k.id]; if (!def) return '';
@@ -375,7 +383,7 @@
     if (!run || run.over) return go('title');
     E.run = run; E.c = null; E.upLog.length = 0; drone(S.sound); setBg(Math.min(run.act, 2));
     const u = run.ui || {};
-    if (u.scr === 'combat' && u.group) return startFight(u.group, u.kind, u.ringItem, true);
+    if (u.scr === 'combat' && u.group) return startFight(u.group, u.kind, u.ringItem, true, run.cs);
     if (u.scr === 'reward' && run.rw) return go('reward');
     if (u.scr === 'shop' && run.shop) return go('shop');
     if (u.scr === 'ring' && run.ring) return go('ring');
@@ -491,7 +499,7 @@
       if (k === 'how') howTo();
       if (k === 'snd') soundMenu();
       if (k === 'svm') { save(); saveMenu(); }
-      if (k === 'title') { save(); drone(false); E.c = null; go('title'); }
+      if (k === 'title') { save(); drone(false); E.c = null; S.busy = false; go('title'); }
       if (k === 'ab') confirmBox('이번 여정을 포기할까요?', () => { E.run.over = 'lose'; endRun(); });
     };
   }
@@ -516,15 +524,17 @@
   }
 
   /* ───────── 전투 ───────── */
-  function startFight(group, kind, ringItem, resumed) {
+  function startFight(group, kind, ringItem, resumed, cs) {
     if (group === '__none') return;
     S.scr = 'combat'; S.sel = null; S.potSel = null; S.busy = false; closeOv();
-    setUi({ scr: 'combat', group, kind, ringItem });
-    if (!resumed) save();
-    E.startCombat(group, kind);
+    // 이어하기: 저장된 전투 상태가 있으면 그대로 되살립니다. 없거나(예전 버전 저장) 망가졌으면 전투를 처음부터 시작합니다.
+    E.c = null;
+    const back = !!(resumed && cs && E.restoreCombat(cs));
+    if (!back) { E.run.ui = { scr: 'combat', group, kind, ringItem }; delete E.run.cs; E.startCombat(group, kind); }
     S.ringItem = ringItem;
     buildCombat();
-    banner(kind === 'boss' ? D.EN[group[0]].name : kind === 'elite' ? '정예 등장' : '전투 시작', kind === 'boss' || kind === 'elite');
+    save();
+    banner(back ? '전투 이어하기' : kind === 'boss' ? D.EN[group[0]].name : kind === 'elite' ? '정예 등장' : '전투 시작', !back && (kind === 'boss' || kind === 'elite'));
     { const a = Math.min(3, Math.max(1, E.run.act || 1)); SND.music(kind === 'boss' ? ({ stag: 'boss_stag', spiderq: 'boss_spider', oldtree: 'boss_treant', drownking: 'boss_king', levia: 'boss_serpent', colossus: 'boss_colossus', weaver: 'boss_weaver', heart: 'boss_heart', god: 'boss_god' })[group[0]] || 'boss' : kind === 'elite' ? 'elite' + a : 'combat' + a); }
     if (kind === 'boss') sfx('boss');
   }
@@ -570,9 +580,9 @@
     const c = E.c; if (!c || S.scr !== 'combat') return;
     const foes = $('#foes'); if (!foes) return;
     const live = c.enemies.filter(e => !e.dead || $(`.foe[data-uid="${e.uid}"]`));
-    const n = c.enemies.filter(e => !e.dead).length;
-    const fw = n <= 1 ? '72%' : n === 2 ? '48%' : n === 3 ? '31%' : '32%';
-    if (foes.dataset.fw !== fw) { foes.dataset.fw = fw; foes.style.setProperty('--fw', fw); requestAnimationFrame(fitFoes); }
+    // 칸 너비는 화면에 보이는 적 수(쓰러지는 연출 중인 적 포함)로 정합니다. 쓰러진 적이 사라진 뒤에 남은 적 수에 맞춰 다시 넓힙니다.
+    const setFw = () => { const n = Math.max($$('.foe', foes).length, c.enemies.filter(e => !e.dead).length); const fw = n <= 1 ? '72%' : n === 2 ? '48%' : n === 3 ? '31%' : n === 4 ? '32%' : '31%'; if (foes.dataset.fw !== fw) { foes.dataset.fw = fw; foes.style.setProperty('--fw', fw); requestAnimationFrame(fitFoes); } };
+    setFw();
     for (const e of live) {
       let el = $(`.foe[data-uid="${e.uid}"]`, foes);
       if (!el) {
@@ -581,7 +591,7 @@
         el.innerHTML = `<div class="intent"></div><div class="sp">${ART.enemy(D.EN[e.id].art)}</div><div class="hpw"></div><div class="sts"></div><div class="fname">${esc(e.name)}</div>`;
         foes.appendChild(el);
       }
-      if (e.dead) { if (!el.classList.contains('dead')) { el.classList.add('dead'); setTimeout(() => { el.remove(); queueFit(); }, 800); } continue; }
+      if (e.dead) { if (!el.classList.contains('dead')) { el.classList.add('dead'); setTimeout(() => { el.remove(); if (E.c === c && S.scr === 'combat') setFw(); queueFit(); }, 800); } continue; }
       el.classList.toggle('frz', !!e.st.frozen);
       $('.intent', el).innerHTML = intentHTML(e);
       $('.hpw', el).innerHTML = hpBar(e);
@@ -589,6 +599,7 @@
       const needT = (S.sel && E.needsTarget(selCard())) || S.potSel !== null;
       el.classList.toggle('pickable', !!needT);
     }
+    setFw();
     const P = c.p;
     $('#meHp').innerHTML = hpBar(P); $('#meSt').innerHTML = stHTML(P.st);
     const orb = $('#orb'); orb.textContent = c.energy + '/' + E.maxEnergy(); orb.classList.toggle('zero', c.energy === 0);
@@ -622,11 +633,24 @@
     // 설명·이름이 카드 안에 다 들어가도록 글자 크기를 줄입니다.
     const ds = el.querySelector('.ds'), sp = ds && ds.firstElementChild;
     if (ds && sp) { ds.style.fontSize = ''; let fs = parseFloat(getComputedStyle(ds).fontSize), g = 0; while (sp.offsetHeight > ds.clientHeight - 2 && fs > 7 && g++ < 12) { fs -= .5; ds.style.fontSize = fs + 'px'; } }
-    const nm = el.querySelector('.nm');
-    if (nm) {
-      nm.style.fontSize = ''; let fs = parseFloat(getComputedStyle(nm).fontSize), g = 0;
-      const fits = () => { const lim = nm.clientWidth; nm.style.maxWidth = 'none'; const nat = nm.offsetWidth; nm.style.maxWidth = ''; return nat <= lim + .5; };
-      while (!fits() && fs > 7 && g++ < 12) { fs -= .5; nm.style.fontSize = fs + 'px'; }
+    fitName(el);
+  }
+  // 카드 이름이 이름 띠 안에 다 보이도록: 한 줄로 글자를 줄여 보고, 그래도 넘치면 두 줄로 나눕니다. (손패·보상·덱·상점 어디서나)
+  // 폭은 소수점까지 재서, 0.몇 픽셀 차이로 "불씨 던…"처럼 잘리던 일을 막습니다.
+  function fitName(el) {
+    const nm = el.querySelector('.nm'); if (!nm || !nm.offsetWidth) return;
+    nm.classList.remove('two'); el.classList.remove('nm2'); nm.style.fontSize = ''; nm.style.letterSpacing = '';
+    let fs = parseFloat(getComputedStyle(nm).fontSize), g = 0;
+    const pad = () => { const c2 = getComputedStyle(nm); return (parseFloat(c2.paddingLeft) || 0) + (parseFloat(c2.paddingRight) || 0); };
+    const textW = () => { const r = document.createRange(); r.selectNodeContents(nm); const w = r.getBoundingClientRect().width; const sc = nm.getBoundingClientRect().width / nm.offsetWidth; return sc > 0 ? w / sc : w; };
+    const fits = () => textW() <= nm.clientWidth - pad() - 1;
+    const min1 = Math.max(7.5, fs * .74);
+    while (!fits() && fs > min1 && g++ < 24) { fs -= .5; nm.style.fontSize = fs + 'px'; }
+    if (!fits()) {
+      nm.classList.add('two'); el.classList.add('nm2'); // 이름 띠를 조금 키우고 두 줄로
+      const bh = nm.parentNode.clientHeight || 16; fs = Math.min(fs, bh / 2.5); nm.style.fontSize = fs + 'px'; g = 0;
+      const fits2 = () => nm.offsetHeight <= bh + .5 && nm.scrollWidth <= nm.clientWidth + 1;
+      while (!fits2() && fs > 5.5 && g++ < 16) { fs -= .5; nm.style.fontSize = fs + 'px'; }
     }
   }
   // 적 자리가 모자라면(손패가 두 줄이 되거나, 내 상태·적 상태 줄이 늘어나면) 적 그림만 줄입니다.
@@ -819,29 +843,34 @@
     S.sel = null;
     try { E.play(k, target); } finally { S.curEl = null; }
     updCombat();
+    save();
     afterAction();
   }
   function afterAction() { const c = E.c; if (c && c.over) finishCombat(); }
   async function endTurn() {
     const c = E.c; if (!c || c.over || S.busy) return;
     S.busy = true; S.sel = null; S.potSel = null;
+    // 적의 차례 도중에 타이틀로 나가거나 다른 전투가 시작되면(E.c가 바뀜) 여기서 멈춥니다.
+    const gone = () => E.c !== c || S.scr !== 'combat';
     E.endTurn(); updCombat();
     if (c.over) return finishCombat();
-    await wait(250); banner('적의 차례', true); await wait(650);
+    await wait(250); if (gone()) return; banner('적의 차례', true); await wait(650);
     for (const e of c.enemies.slice()) {
+      if (gone()) return;
       if (c.over) break;
       if (e.dead) continue;
       const ok = E.enemyTurnStart(e); updCombat(); if (!ok) { await wait(300); continue; }
       const el = $(`.foe[data-uid="${e.uid}"]`); const m = D.EN[e.id].moves[e.intent];
-      if (el && m && m.atk) { el.classList.remove('lunge'); void el.offsetWidth; el.classList.add('lunge'); sfx('eatk', { big: !!(D.EN[e.id].boss || D.EN[e.id].elite) }); await wait(180); }
+      if (el && m && m.atk) { el.classList.remove('lunge'); void el.offsetWidth; el.classList.add('lunge'); sfx('eatk', { big: !!(D.EN[e.id].boss || D.EN[e.id].elite) }); await wait(180); if (gone()) return; }
       E.enemyAct(e); updCombat();
       await wait(m && m.atk ? 480 : 380);
       if (el) el.classList.remove('lunge');
     }
+    if (gone()) return;
     if (c.over) { S.busy = false; return finishCombat(); }
     E.startTurn(); S.busy = false;
     if (c.over) return finishCombat();
-    banner('나의 차례'); sfx('turn'); updCombat();
+    banner('나의 차례'); sfx('turn'); updCombat(); save();
   }
   let finishing = false;
   async function finishCombat() {
@@ -849,7 +878,10 @@
     const c = E.c; S.busy = true; updCombat();
     await wait(900);
     finishing = false; S.busy = false;
+    if (E.c !== c) return; // 그사이 타이틀로 나갔음
     if (c.over === 'lose') { sfx('lose'); return endRun(); }
+    // 마지막 막의 보스를 잡으면 쓸 곳 없는 카드 보상·보스 유물 고르기를 건너뛰고 바로 승리 화면으로 (금화는 점수에 들어가므로 자동으로 받음)
+    if (c.kind === 'boss' && E.run.act >= D.ACTS.length - 1) { const rw0 = E.makeRewards(); E.c = null; E.run.gold += rw0.gold; E.nextAct(); return endRun(); }
     sfx('win'); SND.music('win'); setTimeout(() => sfx('reward'), 450);
     const kind = c.kind; const rw = E.makeRewards(); E.c = null;
     E.run.rw = { gold: rw.gold, cards: rw.cards, potion: rw.potion, relic: rw.relic, relic2: rw.relic2, kind, ring: !!S.ringItem, taken: {} };
@@ -945,7 +977,7 @@
   function afterReward() {
     const r = E.run, rw = r.rw; r.rw = null;
     if (rw.ring) { save(); return go('ring'); }
-    if (rw.kind === 'boss') return go('bossrelic');
+    if (rw.kind === 'boss') { if (r.act >= D.ACTS.length - 1) { E.nextAct(); return endRun(); } return go('bossrelic'); }
     save(); go('map');
   }
   // 고른 카드 표시: 등급 테두리 색과 겹치지 않게 흰 고리 + "선택" 표 + 나머지 카드 어둡게 (css .pick / .pkm / .haspick)
@@ -987,7 +1019,9 @@
 
   /* 보스 유물 + 다음 막 */
   SCREENS.bossrelic = () => {
-    const r = E.run; setUi({ scr: 'bossrelic' });
+    const r = E.run;
+    if (r.act >= D.ACTS.length - 1) { E.nextAct(); return endRun(); } // 예전 버전 저장으로 마지막 보스 뒤 이 화면에 온 경우
+    setUi({ scr: 'bossrelic' });
     if (!r.bossChoices) { r.bossChoices = E.bossRelicChoices(); save(); }
     scr.innerHTML = topBar() + `<div class="scn"><div class="big"><i class="fa-solid fa-crown"></i></div><h2 class="serif">보스의 유물</h2><p>하나를 고르세요. 강력하지만 대가가 있습니다.</p><div class="rw">${r.bossChoices.map(id => { const d = D.RELICS[id]; return `<button class="rwi" data-b="${id}"><i class="fa-solid ${d.i}" style="color:#ff8ad6"></i><div>${d.name}<small>${tyMark(d.d)}</small>${relEx(d)}</div></button>`; }).join('')}</div><button class="btn ghost" data-b="skip">고르지 않기</button></div>`;
     bindTop();
@@ -1118,10 +1152,13 @@
       <h3>서비스</h3><div class="srow"><div class="sitem ${s.removed ? 'sold' : ''}" data-s="rm"><div class="srel" style="color:#ff8a8a"><i class="fa-solid fa-trash-can"></i></div><small>카드 제거</small>${pc(s.removeCost)}</div></div>
       <button class="btn pri" data-s="leave" style="margin-top:6px">떠나기</button></div>`;
     bindTop();
+    // 뭔가 사거나 카드를 없앤 뒤 화면을 다시 그려도 보던 자리 그대로
+    { const w = $('.shopw'); if (w && S.shopY) { w.scrollTop = S.shopY; requestAnimationFrame(() => { w.scrollTop = S.shopY2 || w.scrollTop; }); S.shopY2 = S.shopY; } S.shopY = 0; }
+    const keepY = () => { const w = $('.shopw'); S.shopY = w ? w.scrollTop : 0; S.shopY2 = S.shopY; };
     scr.onclick = e => {
       const it = e.target.closest('[data-s]'); if (!it) return; const k = it.dataset.s; sfx('click');
       if (k === 'leave') { r.shop = null; save(); return go('map'); }
-      if (k === 'rm') { if (r.gold < s.removeCost) return toast('금화가 부족합니다'); return deckPick('remove', c => { if (c) { r.gold -= s.removeCost; s.removed = true; r.removeCost += 25; sfx('coin'); } save(); go('shop'); }, true); }
+      if (k === 'rm') { if (r.gold < s.removeCost) return toast('금화가 부족합니다'); keepY(); return deckPick('remove', c => { if (c) { r.gold -= s.removeCost; s.removed = true; r.removeCost += 25; sfx('coin'); } save(); go('shop'); }, true); }
       const t = k[0], i = +k.slice(1);
       const item = t === 'c' ? s.cards[i] : t === 'r' ? s.relics[i] : s.potions[i];
       let detail = '';
@@ -1136,7 +1173,7 @@
         if (t === 'c') { E.addToDeck(r, item.id, item.up); sfx('get' + (D.CARDS[item.id].tier || 1)); }
         if (t === 'r') E.addRelic(r, item.id);
         if (t === 'p') r.potions[r.potions.indexOf(null)] = item.id;
-        save(); go('shop');
+        keepY(); save(); go('shop');
       };
     };
   };
@@ -1183,8 +1220,8 @@
       if (a.dataset.a === 's') {
         if (E.rng() < .55) { r.ring.last = `${d.name} 옆을 소리 없이 지나쳤습니다.`; save(); return go('ring'); }
         const m0 = Object.values(d.moves).find(x => x.atk); const dmg = m0 ? m0.atk * (m0.hits || 1) : 5;
-        r.hp = Math.max(1, r.hp - dmg); r.ring.last = `들켰습니다! 기습으로 체력 -${dmg}`; toast(`기습! 체력 -${dmg}`); sfx('hit');
-      }
+        r.hp = Math.max(1, r.hp - dmg); r.ring.last = `들켰지만 ${d.name}을(를) 물리쳤습니다. (기습으로 체력 -${dmg})`; toast(`기습! 체력 -${dmg}`); sfx('hit');
+      } else r.ring.last = `${d.name}을(를) 물리쳤습니다.`; // 전투에서 이기고 돌아오면 보이는 글 (예전에는 전투 전 글이 그대로 남았음)
       save();
       startFight([taken.id], guard ? 'elite' : 'ring', 1);
     };
@@ -1197,7 +1234,7 @@
       case 'gold': r.gold += it.v; msg = `금화 ${it.v}을 주웠습니다.`; sfx('coin'); break;
       case 'potion': msg = E.givePotion(r); sfx('buff'); break;
       case 'oil': g.oil += 3; msg = '등잔 기름을 채웠습니다. 기름 +3'; sfx('buff'); break;
-      case 'fountain': { const h = Math.floor(r.maxHp * .2); r.hp = Math.min(r.maxHp, r.hp + h); msg = `샘물을 마셨습니다. 체력 +${h}`; sfx('heal'); break; }
+      case 'fountain': { const b = r.hp; r.hp = Math.min(r.maxHp, r.hp + Math.floor(r.maxHp * .2)); const h = r.hp - b; msg = h > 0 ? `샘물을 마셨습니다. 체력 +${h}` : '샘물을 마셨습니다. 체력은 이미 가득합니다.'; sfx('heal'); break; }
       case 'trap': { const d = 5 + r.act * 2; r.hp = Math.max(1, r.hp - d); msg = `함정! 체력 -${d}`; sfx('hit'); shake(); break; }
       case 'curse': r.gold += 50; E.addToDeck(r, 'x_doubt'); msg = '금화 50을 얻었지만 저주 \'의심\'이 따라붙었습니다.'; sfx('debuff'); break;
       case 'shrine': g.last = '대장간 제단을 찾았습니다.'; save(); return deckPick('upgrade', () => go('ring'), true);
@@ -1219,7 +1256,7 @@
     E.c = null; S.scr = 'end'; closeOv();
     scr.innerHTML = `<div class="scn end"><div class="big" style="color:${win ? 'var(--gold2)' : '#ff6b6b'}"><i class="fa-solid ${win ? 'fa-sun' : 'fa-skull'}"></i></div><h2 class="serif" style="font-size:34px">${win ? '심연을 밝혔습니다' : '등불이 꺼졌습니다'}</h2><p>${win ? '심연의 바닥까지 빛이 닿았습니다. 당신의 이름이 전해질 것입니다.' : `${D.ACTS[Math.min(r.act, 2)].name}, ${r.floor}층에서 여정이 끝났습니다.`}</p>
       <div class="stats"><div><b>${score}</b><span>점수</span></div><div><b>${r.stats.floors}</b><span>오른 층</span></div><div><b>${r.stats.kills}</b><span>처치한 적</span></div><div><b>${r.stats.elites} / ${r.stats.bosses}</b><span>정예 / 보스</span></div><div><b>${r.deck.length}</b><span>덱 크기</span></div><div><b>${mins}분</b><span>플레이 시간</span></div></div>
-      ${win && r.asc < 10 ? `<p style="color:var(--gold2)">심연 단계 ${r.asc + 1}이(가) 열렸습니다!</p>` : ''}${res ? `<p class="lbnote"><i class="fa-solid fa-ranking-star"></i> <b>${esc(res.rec.n)}</b> · 이 브라우저 ${res.place}위${res.place === 1 && res.list.length > 1 ? ' · 새 최고 기록!' : ''}<span id="lbon"></span></p>` : ''}<div class="row"><button class="btn ghost" data-a="lb"><i class="fa-solid fa-ranking-star"></i>기록 보드</button><button class="btn pri" data-a="t">타이틀로</button></div></div>`;
+      ${win && r.asc < 10 ? `<p style="color:var(--gold2)">${jo(`심연 단계 ${r.asc + 1}이(가) 열렸습니다!`)}</p>` : ''}${res ? `<p class="lbnote"><i class="fa-solid fa-ranking-star"></i> <b>${esc(res.rec.n)}</b> · 이 브라우저 ${res.place}위${res.place === 1 && res.list.length > 1 ? ' · 새 최고 기록!' : ''}<span id="lbon"></span></p>` : ''}<div class="row"><button class="btn ghost" data-a="lb"><i class="fa-solid fa-ranking-star"></i>기록 보드</button><button class="btn pri" data-a="t">타이틀로</button></div></div>`;
     sfx(win ? 'win' : 'lose');
     scr.onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; sfx('click'); if (a.dataset.a === 'lb') return boardMenu(null, res && res.rec); E.run = null; go('title'); };
     if (res && BOARD.online) {
@@ -1239,6 +1276,13 @@
   if (hot && hot.snapshot) hot.snapshot(() => ({ save: hotSave, meta: JSON.stringify(meta) }));
   if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data || {});
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  // 글꼴이 늦게 도착하면 카드 이름 폭이 달라지므로, 도착한 뒤 손패 글자 크기를 다시 맞춥니다 (이름이 "불씨 던…"처럼 잘리던 문제).
+  let nameQ = 0;
+  const fitNames = () => { nameQ = 0; for (const el of $$('.card')) { if (el.closest('#hand')) continue; const nm = el.querySelector('.nm'); if (!nm) continue; const key = nm.textContent + '|' + el.offsetWidth; if (el.dataset.nf === key) continue; fitName(el); el.dataset.nf = key; } };
+  const queueNames = () => { if (!nameQ) nameQ = requestAnimationFrame(fitNames); };
+  if (window.MutationObserver) { const mo = new MutationObserver(queueNames); mo.observe(scr, { childList: true, subtree: true }); mo.observe(ov, { childList: true, subtree: true }); }
+  const refitHand = () => { $$('#hand .card').forEach(el => { el.dataset.fit = ''; }); if (S.scr === 'combat' && E.c) layoutHand(); $$('.card').forEach(el => { delete el.dataset.nf; }); queueNames(); };
+  if (document.fonts) { if (document.fonts.ready) document.fonts.ready.then(refitHand); if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refitHand); }
   window.__S = S; window.__go = go; window.__startFight = startFight; window.__upd = () => updCombat(); window.__play = (k, t) => playCard(k, t); window.__endRun = () => endRun(); window.__board = () => boardMenu(); window.__cardInfo = k => cardInfo(k); window.__cardPick = l => cardPick(l, "등급 확인", () => {}, true);
   // 점검용: 주소 끝에 #sel-check 를 붙여 열면 등급별 카드 1장씩으로 선택 표시를 확인합니다 (저장·진행에 영향 없음).
   if (location.hash === '#sel-check') setTimeout(() => cardPick([1, 2, 3, 4, 5].map(t => ({ id: Object.values(D.CARDS).find(d => d.cls === 'w' && d.tier === t && d.rar !== 'basic').id, up: 0 })), '선택 표시 확인', () => {}, true), 900);
