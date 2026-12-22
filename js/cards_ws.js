@@ -49,7 +49,7 @@
   C('w_glowstep', '빛 걸음', 'w', 'skl', 'common', 0, [blk(V2(3, 5)), me('rad', 1)], '방어도 {b}. 빛 1.', { vfx: 'light' });
   C('w_sear', '지지기', 'w', 'atk', 'common', 1, [dmg(V2(5, 7)), fn((x, up) => { if (st(x.target, 'burn')) E.apply(x.target, 'burn', up ? 4 : 3); })], '피해 {d}. 대상이 화상 상태면 화상 [3|4].', { tgt: 1, vfx: 'fire' });
   C('w_bulwark', '등불 방벽', 'w', 'skl', 'common', 2, [blk(V2(13, 17)), me('thorns', 1)], '방어도 {b}. 가시 1.', { vfx: 'shield' });
-  C('w_sparkrain', '불티 비', 'w', 'atk', 'common', 1, [fn((x, up) => { for (let i = 0; i < 3; i++) { const e = rnd(); if (!e) break; E.hit(e, up ? 4 : 3); E.apply(e, 'burn', 1); } })], '무작위 적에게 피해 [3|4]와 화상 1을 3번.', { vfx: 'fire' });
+  C('w_sparkrain', '불티 비', 'w', 'atk', 'common', 1, [fn((x, up) => { for (let i = 0; i < 3; i++) { if (i) E.beat(); const e = rnd(); if (!e) break; E.hit(e, up ? 4 : 3); E.apply(e, 'burn', 1); } })], '무작위 적에게 피해 [3|4]와 화상 1을 3번.', { vfx: 'fire' });
   C('w_ashveil', '재의 장막', 'w', 'skl', 'common', 1, [blk(V2(7, 10)), ap('weak', 1)], '방어도 {b}. 약화 1.', { tgt: 1, vfx: 'shield' });
   C('w_lanternbash', '등불 강타', 'w', 'atk', 'common', 2, [dmg(V2(12, 16)), me('rad', V2(1, 2))], '피해 {d}. 빛 [1|2].', { tgt: 1, vfx: 'blunt' });
   C('w_coals', '숯불 고르기', 'w', 'skl', 'common', 1, [fn((x, up) => E.block(P(), 3 + E.alive().filter(e => e.st.burn).length * (up ? 4 : 3), true))], '방어도 3 + 화상 상태인 적 하나마다 [3|4].', { vfx: 'shield' });
@@ -80,7 +80,7 @@
   C('w_lightburst', '빛 터뜨리기', 'w', 'skl', 'uncommon', 1, [fn((x, up) => { const n = take('rad'); E.block(P(), 2 + n * (up ? 4 : 3), true); })], '빛을 모두 소모. 방어도 2 + 소모량×[3|4].', { vfx: 'light' });
   C('w_twinflame', '쌍불꽃', 'w', 'atk', 'uncommon', 1, [dmg(V2(5, 7), { hits: 2 }), ap('burn', 2)], '피해 {d}을 2번. 화상 2.', { tgt: 1, vfx: 'fire' });
   C('w_sunshield', '햇빛 방패', 'w', 'skl', 'uncommon', 1, [blk(V2(8, 11)), fn(() => { if (E.c.atkThisTurn) E.apply(P(), 'rad', 2); })], '방어도 {b}. 이번 턴 공격 카드를 냈다면 빛 2.', { vfx: 'light' });
-  C('w_emberstorm', '잉걸 폭풍', 'w', 'atk', 'uncommon', 2, [fn((x, up) => { const n = (P().st.emb || 0) + (up ? 4 : 3); for (let i = 0; i < n; i++) { const e = rnd(); if (!e) break; E.hit(e, 3); } })], '무작위 적에게 피해 3을 (잉걸+[3|4])번.', { vfx: 'fire' });
+  C('w_emberstorm', '잉걸 폭풍', 'w', 'atk', 'uncommon', 2, [fn((x, up) => { const n = (P().st.emb || 0) + (up ? 4 : 3); for (let i = 0; i < n; i++) { if (i) E.beat(); const e = rnd(); if (!e) break; E.hit(e, 3); } })], '무작위 적에게 피해 3을 (잉걸+[3|4])번.', { vfx: 'fire' });
   C('w_sparkcall', '불티 부르기', 'w', 'skl', 'uncommon', 1, [addc('w_spark', V2(2, 3))], '불티 [2|3]장을 손에.', { vfx: 'fire' });
   // 희귀
   C('w_pyre', '화장터', 'w', 'pow', 'rare', 2, [me('pw_pyre', V2(3, 5))], '적이 쓰러지면 그 적의 화상 +[3|5]를 다른 모든 적에게.');

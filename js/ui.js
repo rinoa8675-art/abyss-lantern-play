@@ -9,7 +9,8 @@
   const jo = s => (typeof JOSA !== 'undefined' ? JOSA.fix(s) : s);
   const esc = s => String(jo(String(s))).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const VER = 'v2.8.0';
+  let REC = null, VIEW = null, HOLD_INTENT = false; // 연속 공격을 한 대씩 보여 주는 데 씀 (아래 '엔진 이벤트 → 연출' 참고)
+  const VER = 'v2.9.0';
   const S = { scr: 'title', sel: null, busy: false, cls: 'w', asc: 0, sound: true, potSel: null };
   const SAVE = 'abyss-lantern-run-v1', META = 'abyss-lantern-meta-v1';
   const ls = { get: k => STORE.getJ(k), set: (k, v) => STORE.setJ(k, v), del: k => STORE.del(k) };
@@ -80,7 +81,7 @@
     if (typeof CARDFX !== 'undefined' && CARDFX.DRAW.shard) for (let i = 0; i < 9; i++) fxs.push({ k: 'shard', x, y, a: Math.random() * 6.28, L: 22 + Math.random() * 26, w: 5, col: '#cfefff', t: 0, d: 20 });
     ring(x, y, '#9fdcff', 110, 18); burst(x, y, '#e6f8ff', 26, 6);
   }
-  function lowHp() { const r = E.run; let v = document.getElementById('lowv'); if (!v) { v = document.createElement('div'); v.id = 'lowv'; app.appendChild(v); } v.classList.toggle('on', !!(S.scr === 'combat' && r && r.hp > 0 && r.hp <= r.maxHp * .3)); }
+  function lowHp() { const r = E.run; let v = document.getElementById('lowv'); if (!v) { v = document.createElement('div'); v.id = 'lowv'; app.appendChild(v); } const hp = r ? (VIEW && VIEW.p ? VIEW.p.hp : r.hp) : 0; v.classList.toggle('on', !!(S.scr === 'combat' && r && hp > 0 && hp <= r.maxHp * .3)); }
   function shieldFx(x, y) { fxs.push({ k: 'sh', x, y, t: 0, d: 26 }); burst(x, y, '#8fe0ff', 14, 3); }
   function rise(x, y, col, n) { for (let i = 0; i < (n || 16); i++) parts.push({ x: x + (Math.random() - .5) * 70, y: y + Math.random() * 40, vx: (Math.random() - .5) * .6, vy: -1.2 - Math.random() * 2, l: 1, d: .018 + Math.random() * .015, r: 2 + Math.random() * 3, c: col, g: -.02 }); }
   // 카드 속성 연출이 쓰는 그리기 도구
@@ -127,7 +128,7 @@
     const act = D.ACTS[Math.min(r.act, 2)];
     return `<div class="top"><div class="hp"><i class="fa-solid fa-heart"></i><span id="tHp">${r.hp}/${r.maxHp}</span></div><div class="gold"><i class="fa-solid fa-coins"></i><span id="tGold">${r.gold}</span></div><div class="pots">${pots}</div><div class="fl">${act.sub} ${esc(act.name)}<br>${r.floor}층</div><button class="ic" data-act="deck" aria-label="덱 보기"><i class="fa-solid fa-layer-group"></i><b>${r.deck.length}</b></button><button class="ic" data-act="menu" aria-label="메뉴"><i class="fa-solid fa-gear"></i></button><div class="relics">${rels}</div></div>`;
   }
-  function updTop() { const r = E.run; if (!r) return; const h = $('#tHp'); if (h) h.textContent = r.hp + '/' + r.maxHp; const g = $('#tGold'); if (g) g.textContent = r.gold; }
+  function updTop() { const r = E.run; if (!r) return; const h = $('#tHp'); if (h) h.textContent = (VIEW && VIEW.p ? VIEW.p.hp : r.hp) + '/' + r.maxHp; const g = $('#tGold'); if (g) g.textContent = r.gold; }
   function refreshTop() { const t = $('.top'); if (t) t.outerHTML = topBar(); }
 
   /* ───────── 카드 표시 ───────── */
@@ -579,29 +580,29 @@
     lowHp();
     const c = E.c; if (!c || S.scr !== 'combat') return;
     const foes = $('#foes'); if (!foes) return;
-    const live = c.enemies.filter(e => !e.dead || $(`.foe[data-uid="${e.uid}"]`));
+    const live = c.enemies.filter(e => !vDead(e) || $(`.foe[data-uid="${e.uid}"]`));
     // 칸 너비는 화면에 보이는 적 수(쓰러지는 연출 중인 적 포함)로 정합니다. 쓰러진 적이 사라진 뒤에 남은 적 수에 맞춰 다시 넓힙니다.
-    const setFw = () => { const n = Math.max($$('.foe', foes).length, c.enemies.filter(e => !e.dead).length); const fw = n <= 1 ? '72%' : n === 2 ? '48%' : n === 3 ? '31%' : n === 4 ? '32%' : '31%'; if (foes.dataset.fw !== fw) { foes.dataset.fw = fw; foes.style.setProperty('--fw', fw); requestAnimationFrame(fitFoes); } };
+    const setFw = () => { const n = Math.max($$('.foe', foes).length, c.enemies.filter(e => !vDead(e)).length); const fw = n <= 1 ? '72%' : n === 2 ? '48%' : n === 3 ? '31%' : n === 4 ? '32%' : '31%'; if (foes.dataset.fw !== fw) { foes.dataset.fw = fw; foes.style.setProperty('--fw', fw); requestAnimationFrame(fitFoes); } };
     setFw();
     for (const e of live) {
       let el = $(`.foe[data-uid="${e.uid}"]`, foes);
       if (!el) {
-        if (e.dead) continue;
+        if (vDead(e)) continue;
         el = document.createElement('div'); el.className = 'foe' + (e.elite ? ' elite' : '') + (e.boss ? ' boss' : ''); el.dataset.uid = e.uid;
         el.innerHTML = `<div class="intent"></div><div class="sp">${ART.enemy(D.EN[e.id].art)}</div><div class="hpw"></div><div class="sts"></div><div class="fname">${esc(e.name)}</div>`;
         foes.appendChild(el);
       }
-      if (e.dead) { if (!el.classList.contains('dead')) { el.classList.add('dead'); setTimeout(() => { el.remove(); if (E.c === c && S.scr === 'combat') setFw(); queueFit(); }, 800); } continue; }
+      if (vDead(e)) { if (!el.classList.contains('dead')) { el.classList.add('dead'); setTimeout(() => { el.remove(); if (E.c === c && S.scr === 'combat') setFw(); queueFit(); }, 800); } continue; }
       el.classList.toggle('frz', !!e.st.frozen);
-      $('.intent', el).innerHTML = intentHTML(e);
-      $('.hpw', el).innerHTML = hpBar(e);
+      const it = $('.intent', el); if (!HOLD_INTENT || !it.innerHTML) it.innerHTML = intentHTML(e);
+      $('.hpw', el).innerHTML = hpBar(vw(e));
       $('.sts', el).innerHTML = stHTML(e.st);
       const needT = (S.sel && E.needsTarget(selCard())) || S.potSel !== null;
       el.classList.toggle('pickable', !!needT);
     }
     setFw();
     const P = c.p;
-    $('#meHp').innerHTML = hpBar(P); $('#meSt').innerHTML = stHTML(P.st);
+    $('#meHp').innerHTML = hpBar(vw(P)); $('#meSt').innerHTML = stHTML(P.st);
     const orb = $('#orb'); orb.textContent = c.energy + '/' + E.maxEnergy(); orb.classList.toggle('zero', c.energy === 0);
     $('#pDraw').textContent = c.draw.length; $('#pDisc').textContent = c.discard.length; $('#pExh').textContent = c.exhaust.length; $('#pExhB').style.display = c.exhaust.length ? '' : 'none';
     const et = $('#endt'); et.disabled = S.busy || !!c.over;
@@ -739,7 +740,7 @@
     foes.onclick = e => {
       const f = e.target.closest('.foe'); if (!f) { deselect(); return; }
       const en = E.c.enemies.find(x => x.uid === f.dataset.uid); if (!en || en.dead) return;
-      if (S.potSel !== null) { const i = S.potSel; S.potSel = null; E.usePotion(i, en); sfx('potion'); refreshTop(); bindTop(); save(); updCombat(); afterAction(); return; }
+      if (S.potSel !== null && !S.busy) { const i = S.potSel; S.potSel = null; E.usePotion(i, en); sfx('potion'); refreshTop(); bindTop(); save(); updCombat(); afterAction(); return; }
       const k = selCard();
       if (k && E.needsTarget(k)) { playCard(k, en); return; }
       if (k) { playCard(k, null); return; }
@@ -841,10 +842,13 @@
       try { CARDFX.cast(def, FXA, from, to); } catch (e) { sfx('card'); }
     } else sfx(def.type === 'atk' ? 'swing' : def.type === 'pow' ? 'buff' : 'card');
     S.sel = null;
-    try { E.play(k, target); } finally { S.curEl = null; }
-    updCombat();
+    let evs; REC = [];
+    try { E.play(k, target); } finally { evs = REC; REC = null; S.curEl = null; }
+    const beats = beatsOf(evs);
     save();
-    afterAction();
+    if (beats.length < 2) { for (const ev of evs) if (ev.t !== 'beat') fxPlay(ev); updCombat(); afterAction(); return; }
+    // 여러 번 때리는 카드: 한 대씩 차례로. 다 맞을 때까지 다음 카드·턴 종료는 잠깐 기다립니다.
+    stagePlay(beats, c).then(ok => { if (ok) { updCombat(); afterAction(); } });
   }
   function afterAction() { const c = E.c; if (c && c.over) finishCombat(); }
   async function endTurn() {
@@ -862,7 +866,17 @@
       const ok = E.enemyTurnStart(e); updCombat(); if (!ok) { await wait(300); continue; }
       const el = $(`.foe[data-uid="${e.uid}"]`); const m = D.EN[e.id].moves[e.intent];
       if (el && m && m.atk) { el.classList.remove('lunge'); void el.offsetWidth; el.classList.add('lunge'); sfx('eatk', { big: !!(D.EN[e.id].boss || D.EN[e.id].elite) }); await wait(180); if (gone()) return; }
-      E.enemyAct(e); updCombat();
+      let evs; REC = [];
+      try { E.enemyAct(e); } finally { evs = REC; REC = null; }
+      const beats = beatsOf(evs);
+      if (beats.length < 2) { for (const ev of evs) if (ev.t !== 'beat') fxPlay(ev); updCombat(); }
+      else {
+        // 여러 번 때리는 공격: 한 대마다 다시 달려들어 때립니다
+        HOLD_INTENT = true;
+        const big = !!(D.EN[e.id].boss || D.EN[e.id].elite);
+        const ok = await stagePlay(beats, c, { preMs: 180, pre: async () => { const el2 = $(`.foe[data-uid="${e.uid}"]`); if (el2) { el2.classList.remove('lunge'); void el2.offsetWidth; el2.classList.add('lunge'); } sfx('eatk', { big }); await wait(180); } });
+        HOLD_INTENT = false; if (!ok) return; updCombat();
+      }
       await wait(m && m.atk ? 480 : 380);
       if (el) el.classList.remove('lunge');
     }
@@ -892,14 +906,52 @@
   /* 엔진 이벤트 → 연출 */
   const HITC = { w: '#ffc46a', s: '#b9a2ff', f: '#9fe3ff', m: '#ffd98f', b: '#ff5a78' };
   const entEl = ent => ent && (ent.isP ? $('#me .pt') : ($(`.foe[data-uid="${ent.uid}"] .sp .spr`) || $(`.foe[data-uid="${ent.uid}"] .sp`)));
-  E.on((t, d) => {
+  /* 연속 공격을 한 대씩 보여 주기.
+     엔진은 카드 한 장·적의 행동 하나를 한꺼번에 계산합니다. 그 사이 나온 연출 이벤트를 모아 두었다가(REC), 타격마다 묶어(beatsOf) 간격을 두고 틀어 줍니다(stagePlay).
+     틀어 주는 동안 체력·방어도·쓰러짐은 그 타격까지의 값(VIEW)으로 그립니다. 규칙과 저장은 이미 끝난 상태 그대로입니다. */
+  const viewSnap = () => { const c = E.c; if (!c) return null; const o = { p: { hp: c.p.hp, block: c.p.block } }; for (const e of c.enemies) o[e.uid] = { hp: e.hp, block: e.block, dead: !!e.dead }; return o; };
+  const vw = ent => { const v = VIEW && VIEW[ent.isP ? 'p' : ent.uid]; if (!v) return ent; const o = Object.create(ent); Object.defineProperty(o, 'hp', { value: v.hp }); Object.defineProperty(o, 'block', { value: v.block }); return o; };
+  const vDead = e => { const v = VIEW && VIEW[e.uid]; return v ? v.dead : e.dead; };
+  function beatsOf(evs) {
+    const beats = [[]]; let seen = new Set();
+    const cut = () => { if (beats[beats.length - 1].some(x => x.t === 'hit')) { beats.push([]); seen = new Set(); } };
+    for (const ev of evs) {
+      if (ev.t === 'beat') { cut(); continue; }
+      // 같은 대상을 한 번 더 때리면 다음 타격 (모든 적을 한 번씩 때리는 것은 한 타격)
+      if (ev.t === 'hit' && ev.d.kind === 'atk') { const key = ev.d.ent.isP ? 'p' : ev.d.ent.uid; if (seen.has(key)) cut(); seen.add(key); }
+      beats[beats.length - 1].push(ev);
+    }
+    while (beats.length > 1 && !beats[beats.length - 1].some(x => x.t === 'hit')) { const tail = beats.pop(); beats[beats.length - 1].push(...tail); }
+    return beats;
+  }
+  // 타격 사이 간격: 0.5초. 타수가 많으면(5번 이상) 전체가 너무 길어지지 않게 줄입니다.
+  const beatGap = n => n <= 4 ? 500 : n <= 6 ? 400 : Math.max(170, Math.round(2400 / n));
+  const fxPlay = ev => { const pc = S.curEl; S.curEl = ev.cur; try { fxEvent(ev.t, ev.d, ev); } catch (e) { console.error(e); } finally { S.curEl = pc; } };
+  async function stagePlay(beats, c, opt) {
+    opt = opt || {}; const gap = beatGap(beats.length) * (window.__gapMul || 1), pre = opt.preMs || 0; // __gapMul·__beatLog 는 점검 장면(#dbg-multi)에서만 씀
+    const gone = () => E.c !== c || S.scr !== 'combat';
+    const was = S.busy; S.busy = true;
+    try {
+      for (let i = 0; i < beats.length; i++) {
+        if (i) { await wait(Math.max(60, gap - pre)); if (gone()) return false; if (opt.pre) { await opt.pre(i); if (gone()) return false; } }
+        if (window.__beatLog) window.__beatLog.push(Math.round(performance.now()));
+        for (const ev of beats[i]) fxPlay(ev);
+        let lv = null; for (const ev of beats[i]) if (ev.v) lv = ev.v;
+        VIEW = i < beats.length - 1 ? (lv || VIEW) : null;
+        updCombat();
+      }
+      return true;
+    } finally { VIEW = null; if (E.c === c) S.busy = was; }
+  }
+  E.on((t, d) => { if (REC) { REC.push({ t, d, cur: S.curEl, v: (t === 'hit' || t === 'die' || t === 'block' || t === 'heal') ? viewSnap() : null }); return; } if (t !== 'beat') fxEvent(t, d); });
+  function fxEvent(t, d, ev) {
     if (S.scr !== 'combat') { if (t === 'relic') { } return; }
     const el = entEl(d.ent);
     if (t === 'hit') {
       if (d.kind === 'burn') { floatNum(el, d.v, 'burn'); sfx('burn'); if (el) { const p = relPos(el); burst(p.x, p.y, '#ff9a3c', 14, 3); } }
       else if (d.kind === 'bleed') { floatNum(el, d.v, 'bleed', 20); sfx('bleed'); if (el) { const p = relPos(el); burst(p.x, p.y, '#e8364f', 12, 3); } }
       else {
-        const isP = d.ent.isP, mx = d.ent.maxHp || 50, big = d.v >= 15 || d.v >= mx * .3, broke = d.blocked > 0 && !d.ent.block;
+        const sv = ev && ev.v && ev.v[d.ent.isP ? 'p' : d.ent.uid]; const isP = d.ent.isP, mx = d.ent.maxHp || 50, big = d.v >= 15 || d.v >= mx * .3, broke = d.blocked > 0 && !(sv ? sv.block : d.ent.block);
         if (d.blocked && !d.v) { floatNum(el, '막음', 'blk st'); sfx(broke ? 'shatter' : 'blockhit'); }
         else {
           floatNum(el, big ? d.v + '!' : d.v, 'dv ' + (d.v >= 30 ? 'd4' : d.v >= 15 ? 'd3' : d.v >= 6 ? 'd2' : 'd1') + (big ? ' crit' : '') + (isP ? ' pme' : ''));
@@ -947,7 +999,7 @@
     else if (t === 'shuffle') { toast('버린 카드를 섞었습니다'); sfx('shuffle'); }
     else if (t === 'draw') sfx('draw');
     else if (t === 'energy') sfx('energy');
-  });
+  }
 
   /* ───────── 보상 ───────── */
   SCREENS.reward = () => {

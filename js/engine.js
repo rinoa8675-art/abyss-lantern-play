@@ -6,6 +6,8 @@ var E = (function () {
   const E = { run: null, c: null, L: [] };
   E.on = f => E.L.push(f);
   const emit = (t, d) => { for (const f of E.L) try { f(t, d || {}); } catch (e) { console.error(e); } };
+  // 연속 공격의 타격과 타격 사이를 화면에 알림 (규칙에는 영향 없음. 화면이 한 대씩 나눠 보여 주는 데 씀)
+  E.beat = () => emit('beat');
   E.emit = emit;
 
   /* RNG */
@@ -436,6 +438,7 @@ var E = (function () {
       case 'dmg': {
         const hits = V(op.hits || 1);
         for (let h = 0; h < hits; h++) {
+          if (h) emit('beat');
           const ts = op.all ? E.alive() : op.rand ? [E.rand(E.alive())] : [x.target];
           for (const t of ts) if (t && !t.dead) E.hit(t, V(op.v));
           if (!E.alive().length) break;
@@ -492,7 +495,7 @@ var E = (function () {
     const m = d.moves[e.intent];
     e.hist.push(e.intent); e.t++;
     emit('enemyAct', { ent: e, m });
-    if (m.atk) { const hits = m.hits || 1; for (let i = 0; i < hits; i++) { if (P.hp <= 0 || e.dead) break; E.deal(e, P, E.calcAtk(e, P, m.atk), true); if (P.st.frost && !e.dead) E.apply(e, 'chill', P.st.frost); } }
+    if (m.atk) { const hits = m.hits || 1; for (let i = 0; i < hits; i++) { if (P.hp <= 0 || e.dead) break; if (i) emit('beat'); E.deal(e, P, E.calcAtk(e, P, m.atk), true); if (P.st.frost && !e.dead) E.apply(e, 'chill', P.st.frost); } }
     if (e.dead || c.over) { checkEnd(); return; }
     if (m.block) E.block(e, m.block);
     if (m.buff) for (const s in m.buff) E.apply(e, s, m.buff[s]);

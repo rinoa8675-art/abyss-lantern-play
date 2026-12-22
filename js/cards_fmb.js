@@ -101,7 +101,7 @@
   C('f_icework', '얼음 공방', 'f', 'pow', 'rare', 2, [me('pw_shardsmith', V2(2, 3))], '턴 시작 시 얼음 조각 [2|3]장을 손에.');
   C('f_perfectcrystal', '완벽한 결정', 'f', 'atk', 'rare', 1, [fn((x, up) => E.hit(x.target, (up ? 14 : 10) + (x.card.bonus || 0)))], '보존. 피해 [10|14]. 손에 남은 채 턴이 끝날 때마다 피해 2배.', { tgt: 1, retain: 1, vfx: 'arcane', endHand: grow('f_perfectcrystal', (b, up) => Math.min(b * 2 + (up ? 14 : 10), 90)) });
   C('f_polarnight', '극야', 'f', 'pow', 'rare', V2(2, 1), [me('pw_polar', 1)], '적이 빙결될 때마다 에너지 1.');
-  C('f_icestorm', '얼음 유성우', 'f', 'atk', 'rare', 3, [fn((x, up) => { for (let i = 0; i < 6; i++) { const e = rnd(); if (!e) break; const b = up ? 6 : 5; E.hit(e, frz(e) ? b * 2 : b); } })], '무작위 적에게 피해 [5|6]를 6번. 빙결된 적에게는 2배.');
+  C('f_icestorm', '얼음 유성우', 'f', 'atk', 'rare', 3, [fn((x, up) => { for (let i = 0; i < 6; i++) { if (i) E.beat(); const e = rnd(); if (!e) break; const b = up ? 6 : 5; E.hit(e, frz(e) ? b * 2 : b); } })], '무작위 적에게 피해 [5|6]를 6번. 빙결된 적에게는 2배.');
   C('f_mirrorlake', '거울 호수', 'f', 'skl', 'rare', V2(2, 1), [fn(() => { const b = P().block; if (b) E.block(P(), b); })], '방어도를 2배로.', { ex: 1, vfx: 'shield' });
   C('f_lattice', '결정 격자', 'f', 'pow', 'rare', V2(2, 1), [me('pw_lattice', 1), me('cry', 2)], '턴 시작 시 결정이 5 이상이면 에너지 1, 카드 1장. 결정 2.');
 
@@ -146,7 +146,7 @@
   // 희귀 8
   C('m_factory', '자동화 공장', 'm', 'pow', 'rare', V2(2, 1), [me('pw_supply', 2), me('pw_workshop', 2)], '턴 시작 시 부품 2장을 손에. 부품을 낼 때마다 피해 2.');
   C('m_colossus', '거대 포탑', 'm', 'skl', 'rare', V2(3, 2), [me('tur', 2), me('tpow', 2)], '포탑 2개 설치. 포탑 강화 2.', { ex: 1 });
-  C('m_gatling', '개틀링', 'm', 'atk', 'rare', 2, [fn((x, up) => { const n = 6 + take('gear'); for (let i = 0; i < n; i++) { const e = rnd(); if (!e) break; E.hit(e, up ? 4 : 3); } })], '무작위 적에게 피해 [3|4]를 (6 + 태엽)번. 태엽을 모두 풂.', { vfx: 'pierce' });
+  C('m_gatling', '개틀링', 'm', 'atk', 'rare', 2, [fn((x, up) => { const n = 6 + take('gear'); for (let i = 0; i < n; i++) { if (i) E.beat(); const e = rnd(); if (!e) break; E.hit(e, up ? 4 : 3); } })], '무작위 적에게 피해 [3|4]를 (6 + 태엽)번. 태엽을 모두 풂.', { vfx: 'pierce' });
   C('m_supercond', '초전도체', 'm', 'pow', 'rare', V2(2, 1), [me('pw_tesla', 2), me('pw_ammo', 1)], '포탑이 쏠 때마다 방어도 2, 태엽 1.', { vfx: 'lightning' });
   C('m_meltdown', '노심 융해', 'm', 'atk', 'rare', V2(3, 2), [dmg(V2(20, 26), { all: 1 }), addc('x_jam', 3, 'discard')], '모든 적에게 피해 {d}. 과열 3장을 버린 카드 더미에.', { vfx: 'fire' });
   C('m_timebomb', '시한폭탄', 'm', 'skl', 'rare', 1, [me('mine', V2(20, 28))], '다음 턴 시작 시 모든 적에게 피해 [20|28].', { ex: 1, vfx: 'fire' });
@@ -194,7 +194,7 @@
   C('b_avatar', '진홍의 화신', 'b', 'pow', 'rare', V2(3, 2), [me('pw_lowtide', 2)], '턴 시작 시 체력이 절반 이하면 힘 2.', { vfx: 'blood' });
   C('b_apocalypse', '종말', 'b', 'skl', 'rare', V2(3, 2), [fn((x, up) => { const n = (up ? 16 : 12) + 2 * E.curses(); for (const e of E.alive()) E.apply(e, 'doom', n); })], '모든 적에게 파멸 [12|16] + 저주 1장마다 2.', { ex: 1, vfx: 'curse' });
   C('b_bloodbond', '피의 맹약', 'b', 'pow', 'rare', V2(2, 1), [me('pw_bond', 1)], '대가로 잃은 체력 1마다 모든 적에게 파멸 1.', { vfx: 'curse' });
-  C('b_deathdance', '죽음의 춤', 'b', 'atk', 'rare', 2, [fn((x, up) => { const n = 3 + Math.floor(miss() / 10); for (let i = 0; i < n; i++) { const e = rnd(); if (!e) break; E.hit(e, up ? 5 : 4); } })], '무작위 적에게 피해 [4|5]를 (3 + 잃은 체력 10마다 1)번.', { vfx: 'slash' });
+  C('b_deathdance', '죽음의 춤', 'b', 'atk', 'rare', 2, [fn((x, up) => { const n = 3 + Math.floor(miss() / 10); for (let i = 0; i < n; i++) { if (i) E.beat(); const e = rnd(); if (!e) break; E.hit(e, up ? 5 : 4); } })], '무작위 적에게 피해 [4|5]를 (3 + 잃은 체력 10마다 1)번.', { vfx: 'slash' });
   C('b_soulfeast', '영혼의 만찬', 'b', 'skl', 'rare', 1, [fn((x, up) => { const n = take('soul'); if (n) { E.heal(P(), n * 2); E.block(P(), n * (up ? 4 : 3)); } })], '영혼을 모두 소모해 1마다 체력 2 회복, 방어도 [3|4].', { ex: 1, vfx: 'heal' });
   C('b_overflow', '피의 범람', 'b', 'skl', 'rare', 0, [en(3), drw(2)], '대가: 체력 [8|6]. 에너지 3. 카드 2장 뽑기.', { hp: V2(8, 6), ex: 1, vfx: 'blood' });
   C('b_finalpact', '최후의 계약', 'b', 'atk', 'rare', 3, [fn((x, up) => E.hit(x.target, (up ? 14 : 10) + Math.floor(miss() / 2)))], '피해 [10|14] + 잃은 체력의 절반.', { tgt: 1, ex: 1, vfx: 'blood' });

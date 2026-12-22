@@ -65,7 +65,7 @@
   C('b_martyr', '순교자의 일격', 'b', 'atk', 'rare', 2, [dmg(V2(30, 40))], '대가: 체력 6. 피해 {d}.', { tgt: 1, hp: 6 });
   C('b_curselord', '저주의 군주', 'b', 'pow', 'rare', 1, [me('pw_curselord', V2(2, 3)), addc('x_dread', 1, 'draw')], '턴 시작 시 저주 1장마다 모든 적에게 파멸 [2|3]. 공포 1장을 덱에 섞기.');
   C('b_exsanguinate', '피를 말리다', 'b', 'atk', 'rare', 3, [fn((x, up) => { const l = E.hit(x.target, up ? 22 : 17); E.heal(P(), l); })], '피해 [17|22]. 깎은 체력만큼 회복.', { tgt: 1, ex: 1 });
-  C('b_soulstorm', '영혼 폭풍', 'b', 'atk', 'rare', -1, [fn((x, up) => { for (let i = 0; i < x.x; i++) { const e = E.rand(E.alive()); if (!e) break; E.hit(e, up ? 8 : 6); } if (x.x) E.apply(P(), 'soul', x.x); })], 'X: 무작위 적에게 피해 [6|8]를 X번. 영혼 X.');
+  C('b_soulstorm', '영혼 폭풍', 'b', 'atk', 'rare', -1, [fn((x, up) => { for (let i = 0; i < x.x; i++) { if (i) E.beat(); const e = E.rand(E.alive()); if (!e) break; E.hit(e, up ? 8 : 6); } if (x.x) E.apply(P(), 'soul', x.x); })], 'X: 무작위 적에게 피해 [6|8]를 X번. 영혼 X.');
   C('b_deathmark', '사형 선고', 'b', 'skl', 'rare', 1, [fn((x, up) => { const t = x.target; if (t) E.apply(t, 'doom', Math.max(1, Math.floor(t.hp * (up ? 0.4 : 0.3)))); })], '대상에게 남은 체력의 [30|40]%만큼 파멸.', { tgt: 1, ex: 1 });
   C('b_bloodfeast', '피의 축제', 'b', 'skl', 'rare', 0, [drw(V2(3, 4)), en(1)], '대가: 체력 5. 카드 [3|4]장 뽑기. 에너지 1.', { hp: 5, ex: 1 });
   C('b_wraith', '망령화', 'b', 'pow', 'rare', V2(3, 2), [me('pw_wraith', 1)], '턴 시작 시 장막 1. 대가로 체력 1을 잃습니다.');

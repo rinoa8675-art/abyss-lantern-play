@@ -39,7 +39,7 @@
   C('f_icewall', '얼음벽', 'f', 'skl', 'common', 1, [blk(V2(8, 11))], '방어도 {b}.');
   C('f_numb', '마비시키는 냉기', 'f', 'skl', 'common', 1, [ap('chill', V2(5, 7)), ap('weak', 1)], '냉기 [5|7]. 약화 1.', { tgt: 1 });
   C('f_snap', '얼음 깨기', 'f', 'atk', 'common', 1, [dmg(V2(6, 8)), fn(x => { if (frz(x.target)) { E.gainEnergy(1); E.draw(1); } })], '피해 {d}. 빙결된 적이면 에너지 1, 카드 1장 뽑기.', { tgt: 1 });
-  C('f_hail', '우박', 'f', 'atk', 'common', 1, [fn((x, up) => { for (let i = 0; i < 3; i++) { const e = E.rand(E.alive()); if (!e) break; E.hit(e, up ? 4 : 3); E.apply(e, 'chill', 1); } })], '무작위 적에게 피해 [3|4]와 냉기 1을 3번.');
+  C('f_hail', '우박', 'f', 'atk', 'common', 1, [fn((x, up) => { for (let i = 0; i < 3; i++) { if (i) E.beat(); const e = E.rand(E.alive()); if (!e) break; E.hit(e, up ? 4 : 3); E.apply(e, 'chill', 1); } })], '무작위 적에게 피해 [3|4]와 냉기 1을 3번.');
   C('f_mist', '차가운 안개', 'f', 'skl', 'common', 1, [blk(V2(4, 6)), ap('chill', 2, { all: 1 }), drw(1)], '방어도 {b}. 모든 적에게 냉기 2. 카드 1장 뽑기.');
   C('f_glint', '반짝이는 결정', 'f', 'skl', 'common', 1, [me('cry', 2), drw(V2(1, 2))], '결정 2. 카드 [1|2]장 뽑기.');
   C('f_frostbite', '동상', 'f', 'atk', 'common', 1, [fn((x, up) => E.hit(x.target, (up ? 6 : 4) + (x.target.st.chill || 0)))], '피해 [4|6] + 대상의 냉기 수치.', { tgt: 1 });
@@ -55,7 +55,7 @@
   C('f_icemirror', '얼음 거울', 'f', 'skl', 'uncommon', 2, [fn((x, up) => E.block(P(), (up ? 11 : 8) + takeCry() * 3, true))], '방어도 [8|11]. 결정을 모두 소모하고 1마다 방어도 +3.');
   C('f_permafrost', '영구 동토', 'f', 'pow', 'uncommon', 1, [me('pw_permafrost', V2(3, 4))], '턴 종료 시 냉기·빙결 상태인 적 하나마다 방어도 [3|4].');
   C('f_freezeray', '빙결 광선', 'f', 'skl', 'uncommon', V2(2, 1), [ap('chill', 10)], '냉기 10.', { tgt: 1, ex: 1 });
-  C('f_icicles', '고드름 낙하', 'f', 'atk', 'uncommon', 1, [fn((x, up) => { const n = 2 + takeCry(); for (let i = 0; i < n; i++) { const e = E.rand(E.alive()); if (!e) break; E.hit(e, up ? 4 : 3); } })], '무작위 적에게 피해 [3|4]를 2번. 결정을 모두 소모하고 1마다 1번 더.');
+  C('f_icicles', '고드름 낙하', 'f', 'atk', 'uncommon', 1, [fn((x, up) => { const n = 2 + takeCry(); for (let i = 0; i < n; i++) { if (i) E.beat(); const e = E.rand(E.alive()); if (!e) break; E.hit(e, up ? 4 : 3); } })], '무작위 적에게 피해 [3|4]를 2번. 결정을 모두 소모하고 1마다 1번 더.');
   C('f_frozenheart', '얼어붙은 심장', 'f', 'skl', 'uncommon', 0, [fn((x, up) => E.gainEnergy((up ? 2 : 1) + E.alive().filter(frz).length))], '에너지 [1|2]. 빙결된 적 하나마다 에너지 1 추가.', { ex: 1 });
   C('f_crystalgrowth', '결정 성장', 'f', 'pow', 'uncommon', 1, [me('pw_cryGrow', V2(1, 2))], '턴 시작 시 결정 [1|2].');
   C('f_frostnova', '서리 폭발', 'f', 'atk', 'uncommon', 1, [fn((x, up) => { const b = up ? 6 : 4; for (const e of E.alive()) E.hit(e, frz(e) ? b * 2 : b); })], '모든 적에게 피해 [4|6]. 빙결된 적에게는 2배.');

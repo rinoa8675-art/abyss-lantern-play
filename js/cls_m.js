@@ -58,7 +58,7 @@
   C('m_recycle', '재활용 공정', 'm', 'pow', 'uncommon', 1, [me('pw_recycle', V2(2, 3))], '과열 카드를 낼 때마다 태엽 [2|3], 방어도 4.');
   C('m_minefield', '지뢰 매설', 'm', 'skl', 'uncommon', 1, [me('mine', V2(8, 11))], '다음 턴 시작 시 모든 적에게 피해 [8|11].');
   C('m_gyro', '자이로 안정기', 'm', 'skl', 'uncommon', 1, [blk(V2(8, 11)), fn(() => { if ((P().st.gear || 0) >= 3) E.draw(2); })], '방어도 {b}. 태엽이 3 이상이면 카드 2장 뽑기.');
-  C('m_salvo', '연속 발사', 'm', 'atk', 'uncommon', 1, [fn((x, up) => { const n = 2 + tur(); for (let i = 0; i < n; i++) { const e = E.rand(E.alive()); if (!e) break; E.hit(e, up ? 4 : 3); } })], '무작위 적에게 피해 [3|4]를 (2 + 포탑 수)번.');
+  C('m_salvo', '연속 발사', 'm', 'atk', 'uncommon', 1, [fn((x, up) => { const n = 2 + tur(); for (let i = 0; i < n; i++) { if (i) E.beat(); const e = E.rand(E.alive()); if (!e) break; E.hit(e, up ? 4 : 3); } })], '무작위 적에게 피해 [3|4]를 (2 + 포탑 수)번.');
   C('m_steam', '증기 분출', 'm', 'skl', 'uncommon', 1, [ap('weak', V2(2, 3), { all: 1 }), addc('x_jam', 1, 'discard')], '모든 적에게 약화 [2|3]. 과열 1장을 버린 카드 더미에.');
   C('m_reactor', '소형 반응로', 'm', 'skl', 'uncommon', 0, [en(2), fn((x, up) => E.addCard('x_jam', 'draw', up ? 1 : 2))], '에너지 2. 과열 [2|1]장을 뽑을 카드에 섞기.');
   C('m_magnet', '자석 끌기', 'm', 'skl', 'uncommon', 1, [drw(V2(2, 3)), me('gear', 1)], '카드 [2|3]장 뽑기. 태엽 1.');
@@ -70,7 +70,7 @@
   C('m_perpetual', '영구 기관', 'm', 'pow', 'rare', V2(3, 2), [me('pw_perpetual', 1)], '턴 시작 시 에너지 1. 과열 1장을 손에.');
   C('m_mech', '보행 병기', 'm', 'atk', 'rare', 3, [dmg(V2(10, 14), { hits: 2 }), fn(() => E.fireTurrets())], '피해 {d}을 2번. 포탑이 즉시 발사.', { tgt: 1 });
   C('m_masterwork', '걸작', 'm', 'skl', 'rare', 1, [me('tpow', V2(2, 3)), me('tur', 1)], '포탑 강화 [2|3]. 포탑 1개 설치.', { ex: 1 });
-  C('m_chainreact', '연쇄 폭발', 'm', 'atk', 'rare', 2, [fn((x, up) => { const n = Math.max(1, tur()); for (let i = 0; i < n; i++) { const e = E.rand(E.alive()); if (!e) break; E.hit(e, up ? 9 : 7); } })], '포탑 1개마다 무작위 적에게 피해 [7|9] (최소 1번).');
+  C('m_chainreact', '연쇄 폭발', 'm', 'atk', 'rare', 2, [fn((x, up) => { const n = Math.max(1, tur()); for (let i = 0; i < n; i++) { if (i) E.beat(); const e = E.rand(E.alive()); if (!e) break; E.hit(e, up ? 9 : 7); } })], '포탑 1개마다 무작위 적에게 피해 [7|9] (최소 1번).');
   C('m_log', '정비 일지', 'm', 'pow', 'rare', V2(1, 0), [me('pw_log', 1)], '턴 시작 시 카드 1장 더 뽑기.');
   C('m_bigbang', '압력 폭발', 'm', 'atk', 'rare', -1, [fn((x, up) => { for (let i = 0; i < x.x; i++) { for (const e of E.alive()) E.hit(e, up ? 9 : 7); if (!E.alive().length) break; } if (x.x) E.addCard('x_jam', 'discard', x.x); })], 'X: 모든 적에게 피해 [7|9]를 X번. 과열 X장을 버린 카드 더미에.');
   C('m_drone', '수리 드론', 'm', 'skl', 'rare', 1, [fn((x, up) => E.heal(P(), (up ? 4 : 2) + 2 * tur()))], '체력 [2|4] + 포탑 1개마다 2 회복.', { ex: 1 });

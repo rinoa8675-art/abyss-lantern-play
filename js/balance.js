@@ -1,10 +1,10 @@
 'use strict';
-/* 심연의 등불 — v2.8.0 밸런스 조정.
+/* 심연의 등불 — 밸런스 조정 (v2.8.0에서 시작, v2.9.0에서 일반 전투·보스를 더 어렵게).
    원래 데이터(js/data.js, cls_*.js, cards_*.js, enemies_more.js) 위에 덧씌우는 층입니다. 수치를 한곳에서 보고 고칠 수 있게 따로 두었습니다.
    index.html과 test/load.js에서 데이터 파일들 다음, 엔진 앞에 불러옵니다. */
 (function () {
   const Dd = (typeof module !== 'undefined' && typeof D === 'undefined') ? require('./data.js') : D;
-  const T = Dd.TUNE = { v: '2.8.0' };
+  const T = Dd.TUNE = { v: '2.9.0' };
 
   /* ───── 1. 끝없이 쌓이던 상태의 상한 ─────
      결정이 끝없이 쌓여 긴 전투에서 피해를 전혀 안 받게 되고, 적의 재생이 끝없이 쌓여 전투가 끝나지 않던 문제. (엔진 E.apply가 max/emax를 지킴) */
@@ -31,9 +31,14 @@
   const mulAtk = (d, m) => { for (const k in d.moves) { const mv = d.moves[k]; if (mv.atk) mv.atk = Math.max(mv.atk + (m > 1 && mv.atk >= 5 ? 1 : 0), rnd(mv.atk * m)); } };
   // 막별 일반 적 (약한·강한 조우와 고리 탐험에 나오는 적 + 갈라져 나오는 작은 촉수)
   const normalsOf = i => { const s = new Set(); for (const key of ['weak', 'strong']) for (const g of ACT[i][key]) for (const id of g) s.add(id); for (const id of ACT[i].ring) s.add(id); if (i === 2) s.add('tentlet'); return [...s].filter(id => EN[id] && !EN[id].elite && !EN[id].boss); };
-  T.normal = [{ hp: 1.25, atk: 1.15 }, { hp: 1.25, atk: 1.15 }, { hp: 1.25, atk: 1.15 }];
+  // (점검용) node에서 AL_TUNE='{"n":[[체력,공격]×3],"rh":고리 체력,"rs":[고리 힘×3],"b":[[체력,공격]×3]}' 을 주면 아래 값을 바꿔 자동 플레이로 비교할 수 있습니다. 브라우저에서는 쓰이지 않습니다.
+  const OV = (typeof process !== 'undefined' && process.env && process.env.AL_TUNE) ? JSON.parse(process.env.AL_TUNE) : {};
+  // v2.8.0: 체력 1.25배·공격 1.15배 → 그래도 일반 전투에서 체력을 4~7%만 잃어, v2.9.0에서 더 올림 (원래 수치 기준 배수)
+  T.normal = [{ hp: 1.35, atk: 1.28 }, { hp: 1.35, atk: 1.25 }, { hp: 1.38, atk: 1.3 }];
+  if (OV.n) T.normal = OV.n.map(a => ({ hp: a[0], atk: a[1] }));
   // 고리 탐험 안의 적: 한 마리씩 나와 체력을 거의 안 잃던 전투. 체력을 더 올리고, 어둠 속에서 힘을 얻은 채 나옴(막마다 +1)
-  T.ringHp = 1.5; T.ringStr = [2, 2, 3];
+  T.ringHp = 1.6; T.ringStr = [2, 2, 3];
+  if (OV.rh) T.ringHp = OV.rh; if (OV.rs) T.ringStr = OV.rs;
   const done = new Set();
   for (let i = 0; i < ACT.length; i++) for (const id of normalsOf(i)) { if (done.has(id)) continue; done.add(id); mulHp(EN[id], T.normal[i].hp); mulAtk(EN[id], T.normal[i].atk); }
   // 개별 조정: { hp: 배수 또는 [최소, 최대], atk: 배수, moves: { 행동: { 바꿀 값 } }, start: 시작 상태 }
@@ -67,6 +72,17 @@
   tune('heart', { hp: 450, moves: { crush: { atk: 35 }, blood: { debuff: { weak: 2, frail: 2, vuln: 1 } }, swell: { buff: { str: 1 }, block: 28 } } });
   tune('god', { hp: 395, moves: { judge: { atk: 28 }, light: { atk: 7 }, choir: { n: '천상의 합창', fn: e => E.summon('husk', 1), block: 16 }, ascend: { buff: { str: 2 }, heal: 22 } } });
   tune('weaver', { hp: 465, moves: { cut: { atk: 33 }, rewind: { heal: 30, buff: { str: 2 } } } });
+  /* v2.9.0: 보스를 다시 올림. v2.8.0에서 2·3막 보스를 내린 뒤 패배율이 30% 안팎으로 떨어졌던 것을 되돌리는 방향.
+     (공격 배수 1.05는 5 이상인 공격을 1씩 올립니다) */
+  tune('levia', { hp: 1.08, atk: 1.05 });
+  tune('colossus', { hp: 1.03 });
+  tune('drownking', { hp: 1.03, atk: 1.03 });
+  tune('god', { hp: 1.36, atk: 1.2 });
+  tune('heart', { hp: 1.18, atk: 1.1 });
+  T.boss = [{ hp: 1, atk: 1 }, { hp: 1, atk: 1 }, { hp: 1, atk: 1 }];
+  if (OV.b) T.boss = OV.b.map(a => ({ hp: a[0], atk: a[1] }));
+  for (let i = 0; i < ACT.length; i++) for (const id of ACT[i].boss) { if (T.boss[i].hp !== 1) mulHp(EN[id], T.boss[i].hp); if (T.boss[i].atk !== 1) mulAtk(EN[id], T.boss[i].atk); }
+  if (OV.bx) for (const id in OV.bx) { mulHp(EN[id], OV.bx[id][0]); if (OV.bx[id][1] !== 1) mulAtk(EN[id], OV.bx[id][1]); }
 
   /* ───── 3. 직업·카드 ─────
      약했던 카드는 올리고, 지나치게 강했던 카드는 내립니다. (점검에서 이름이 나온 카드들) */
@@ -89,7 +105,7 @@
   card('m_heatsink', { fx: [me('tur', 1), me('pw_heatsink', V2(1, 2))], d: '포탑 1개 설치. 과열을 낼 때마다 포탑 [1|2]개가 발사.' });
   card('n_bulwark', { fx: [blk(V2(18, 24))] });
   card('f_crystalspear', { fx: [fn((x, up) => { const p = P(), n = p.st.cry || 0; delete p.st.cry; E.hit(x.target, (up ? 10 : 7) + n * 3); })], d: '피해 [7|10]. 결정을 모두 소모하고 1마다 피해 +3.' });
-  card('f_icicles', { fx: [fn((x, up) => { const p = P(), n0 = p.st.cry || 0; delete p.st.cry; const n = 3 + n0; for (let i = 0; i < n; i++) { const e = E.rand(E.alive()); if (!e) break; E.hit(e, up ? 4 : 3); } })], d: '무작위 적에게 피해 [3|4]를 3번. 결정을 모두 소모하고 1마다 1번 더.' });
+  card('f_icicles', { fx: [fn((x, up) => { const p = P(), n0 = p.st.cry || 0; delete p.st.cry; const n = 3 + n0; for (let i = 0; i < n; i++) { if (i) E.beat(); const e = E.rand(E.alive()); if (!e) break; E.hit(e, up ? 4 : 3); } })], d: '무작위 적에게 피해 [3|4]를 3번. 결정을 모두 소모하고 1마다 1번 더.' });
   card('f_bitter', { cost: V2(1, 0) });
   // 내림
   card('w_avatar', { cost: V2(3, 2) });
