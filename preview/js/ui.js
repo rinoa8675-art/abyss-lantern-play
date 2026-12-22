@@ -633,12 +633,24 @@
     // 설명·이름이 카드 안에 다 들어가도록 글자 크기를 줄입니다.
     const ds = el.querySelector('.ds'), sp = ds && ds.firstElementChild;
     if (ds && sp) { ds.style.fontSize = ''; let fs = parseFloat(getComputedStyle(ds).fontSize), g = 0; while (sp.offsetHeight > ds.clientHeight - 2 && fs > 7 && g++ < 12) { fs -= .5; ds.style.fontSize = fs + 'px'; } }
-    const nm = el.querySelector('.nm');
-    if (nm) {
-      nm.style.fontSize = ''; let fs = parseFloat(getComputedStyle(nm).fontSize), g = 0;
-      nm.style.letterSpacing = '';
-      const fits = () => nm.scrollWidth <= nm.clientWidth + .5;
-      while (!fits() && fs > 6 && g++ < 24) { fs -= .5; nm.style.fontSize = fs + 'px'; if (fs <= 8) nm.style.letterSpacing = '-.07em'; }
+    fitName(el);
+  }
+  // 카드 이름이 이름 띠 안에 다 보이도록: 한 줄로 글자를 줄여 보고, 그래도 넘치면 두 줄로 나눕니다. (손패·보상·덱·상점 어디서나)
+  // 폭은 소수점까지 재서, 0.몇 픽셀 차이로 "불씨 던…"처럼 잘리던 일을 막습니다.
+  function fitName(el) {
+    const nm = el.querySelector('.nm'); if (!nm || !nm.offsetWidth) return;
+    nm.classList.remove('two'); nm.style.fontSize = ''; nm.style.letterSpacing = '';
+    let fs = parseFloat(getComputedStyle(nm).fontSize), g = 0;
+    const pad = () => { const c2 = getComputedStyle(nm); return (parseFloat(c2.paddingLeft) || 0) + (parseFloat(c2.paddingRight) || 0); };
+    const textW = () => { const r = document.createRange(); r.selectNodeContents(nm); const w = r.getBoundingClientRect().width; const sc = nm.getBoundingClientRect().width / nm.offsetWidth; return sc > 0 ? w / sc : w; };
+    const fits = () => textW() <= nm.clientWidth - pad() - 1;
+    const min1 = Math.max(7.5, fs * .74);
+    while (!fits() && fs > min1 && g++ < 24) { fs -= .5; nm.style.fontSize = fs + 'px'; }
+    if (!fits()) {
+      nm.classList.add('two');
+      const bh = nm.parentNode.clientHeight || 16; fs = Math.min(fs, bh / 2.12); nm.style.fontSize = fs + 'px'; g = 0;
+      const fits2 = () => nm.scrollHeight <= bh + 1 && nm.scrollWidth <= nm.clientWidth + 1;
+      while (!fits2() && fs > 5.5 && g++ < 16) { fs -= .5; nm.style.fontSize = fs + 'px'; }
     }
   }
   // 적 자리가 모자라면(손패가 두 줄이 되거나, 내 상태·적 상태 줄이 늘어나면) 적 그림만 줄입니다.
@@ -1265,7 +1277,11 @@
   if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data || {});
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
   // 글꼴이 늦게 도착하면 카드 이름 폭이 달라지므로, 도착한 뒤 손패 글자 크기를 다시 맞춥니다 (이름이 "불씨 던…"처럼 잘리던 문제).
-  const refitHand = () => { $$('#hand .card').forEach(el => { el.dataset.fit = ''; }); if (S.scr === 'combat' && E.c) layoutHand(); };
+  let nameQ = 0;
+  const fitNames = () => { nameQ = 0; for (const el of $$('.card')) { if (el.closest('#hand')) continue; const nm = el.querySelector('.nm'); if (!nm) continue; const key = nm.textContent + '|' + el.offsetWidth; if (el.dataset.nf === key) continue; fitName(el); el.dataset.nf = key; } };
+  const queueNames = () => { if (!nameQ) nameQ = requestAnimationFrame(fitNames); };
+  if (window.MutationObserver) { const mo = new MutationObserver(queueNames); mo.observe(scr, { childList: true, subtree: true }); mo.observe(ov, { childList: true, subtree: true }); }
+  const refitHand = () => { $$('#hand .card').forEach(el => { el.dataset.fit = ''; }); if (S.scr === 'combat' && E.c) layoutHand(); $$('.card').forEach(el => { delete el.dataset.nf; }); queueNames(); };
   if (document.fonts) { if (document.fonts.ready) document.fonts.ready.then(refitHand); if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refitHand); }
   window.__S = S; window.__go = go; window.__startFight = startFight; window.__upd = () => updCombat(); window.__play = (k, t) => playCard(k, t); window.__endRun = () => endRun(); window.__board = () => boardMenu(); window.__cardInfo = k => cardInfo(k); window.__cardPick = l => cardPick(l, "등급 확인", () => {}, true);
   // 점검용: 주소 끝에 #sel-check 를 붙여 열면 등급별 카드 1장씩으로 선택 표시를 확인합니다 (저장·진행에 영향 없음).
